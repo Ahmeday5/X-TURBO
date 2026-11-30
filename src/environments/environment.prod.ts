@@ -9,7 +9,7 @@ export const environment = {
   /** IANA zone every date is displayed in (the API buckets periods in Cairo time). */
   timeZone: 'Africa/Cairo',
 
-  apiUrl: 'https://xturbo.runasp.net/api',
+  apiUrl: 'http://41.38.220.222:9292/XTurboAPI/api',
   /** Real API. (The API's `Cors:Origins` allows http://xturbo.theonesystemco.com.) */
   tokenKey: 'xturbo_access_token',
   refreshTokenKey: 'xturbo_refresh_token',

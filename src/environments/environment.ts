@@ -10,7 +10,7 @@ export const environment = {
   timeZone: 'Africa/Cairo',
 
   /** Hosted backend. For a local API use 'https://localhost:5001/api'. */
-  apiUrl: 'https://xturbo.runasp.net/api',
+  apiUrl: 'http://41.38.220.222:9292/XTurboAPI/api',
   tokenKey: 'xturbo_access_token',
   refreshTokenKey: 'xturbo_refresh_token',
   /** Must match the key read by the anti-flash script in index.html. */
