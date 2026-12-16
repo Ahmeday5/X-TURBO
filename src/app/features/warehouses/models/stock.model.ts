@@ -70,6 +70,8 @@ export interface ItemLookup {
   name: string;
   unit: string;
   barcode: string;
+  /** Stock-keeping number — the primary identifier shown to the cashier (distinct from the auto `code`). */
+  sku: string | null;
   brand: string;
   groupId: string;
   groupName: string;

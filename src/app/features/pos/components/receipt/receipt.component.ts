@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, input } from '@angular/core';
 import { formatDateTime, formatMoney } from '../../../../shared/utils/format.util';
+import { ToastService } from '../../../../core/services/toast.service';
+import { escapeHtml, POPUP_BLOCKED_MESSAGE } from '../../../../shared/utils/print-window.util';
 
 export interface ReceiptLine {
   name: string;
@@ -101,6 +103,7 @@ export const RECEIPT_CSS = `
 })
 export class ReceiptComponent {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly toast = inject(ToastService);
 
   readonly data = input.required<ReceiptData>();
 
@@ -108,22 +111,38 @@ export class ReceiptComponent {
   protected readonly dateTime = formatDateTime;
   protected readonly width = computed(() => (this.data().paperWidth === 58 ? '58mm' : '80mm'));
 
-  /** Prints only the receipt, in its own window sized to the paper. */
+  /**
+   * Prints only the receipt, in its own window sized to the paper.
+   *
+   * Opens the window first and reports a blocked popup (the whole app's
+   * standard message) instead of failing silently — the old silent `return`
+   * was the main reason "الطابعة مش شغالة". Printing waits for the window's
+   * `load` (fonts + layout) via an injected script rather than a `setTimeout`
+   * guess, and the window closes itself after the print dialog (`afterprint`),
+   * not immediately after `print()` — closing too early aborted the job on
+   * some browsers.
+   *
+   * On auto-print after a sale this runs outside the click gesture, so the
+   * browser may still block the popup; the toast then tells the cashier to
+   * allow popups and press «طباعة» (that button is inside a gesture).
+   */
   print(): void {
     const win = window.open('', '_blank', 'width=420,height=640');
-    if (!win) return;
+    if (!win) {
+      this.toast.error(POPUP_BLOCKED_MESSAGE);
+      return;
+    }
     const html = this.host.querySelector('.rc')?.outerHTML ?? '';
+    win.document.open();
     win.document.write(
-      `<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>${this.data().number}</title>` +
+      `<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>${escapeHtml(this.data().number)}</title>` +
         `<style>@page { size: ${this.width()} auto; margin: 0; } body { margin: 0; background: #fff; } ${RECEIPT_CSS}</style>` +
-        `</head><body>${html}</body></html>`,
+        `</head><body>${html}` +
+        `<script>window.addEventListener('load',function(){window.focus();` +
+        `window.addEventListener('afterprint',function(){window.close();});` +
+        `window.print();});</script>` +
+        `</body></html>`,
     );
     win.document.close();
-    win.focus();
-    // Give the window a frame to lay out before printing.
-    setTimeout(() => {
-      win.print();
-      win.close();
-    }, 150);
   }
 }

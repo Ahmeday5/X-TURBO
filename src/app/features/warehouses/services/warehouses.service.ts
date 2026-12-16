@@ -6,7 +6,7 @@ import { PagedResponse } from '../../../core/models/api-response.model';
 import { ListQuery, toListParams } from '../../../core/models/list-query.model';
 import { Warehouse, WarehouseOption, WarehousePayload } from '../models/warehouse.model';
 import { API_ENDPOINTS } from '../../../core/constants/api-endpoints.const';
-import { DocumentSummary } from '../../documents/models/document.model';
+import { Document, DocumentSummary, ReceivePayload } from '../../documents/models/document.model';
 import { PendingReviewCounts } from '../utils/pending-review';
 
 @Injectable({ providedIn: 'root' })
@@ -73,5 +73,24 @@ export class WarehousesService {
   /** Errors are NOT toasted — the caller handles 409 `WAREHOUSE_HAS_STOCK`. */
   delete(id: string): Observable<void> {
     return this.api.delete<void>(API_ENDPOINTS.warehouses.byId(id), { context: withSilentErrors() });
+  }
+
+  // ── Receiving (purchase invoices & returns) ──
+
+  /** Full document from this warehouse's receiving queue (lines with `lineNo`). */
+  documentForReceiving(warehouseId: string, documentId: string): Observable<Document> {
+    return this.api.get<Document>(API_ENDPOINTS.warehouses.document(warehouseId, documentId), { context: withSkipLoader() });
+  }
+
+  /**
+   * Records what actually arrived; the document posts on the real quantities
+   * and leaves the queue. Silent — the receive editor shows the 422
+   * (quantities / reasons) and 409 (`ALREADY_RECEIVED` / `NOTHING_RECEIVED`)
+   * messages itself.
+   */
+  receive(warehouseId: string, documentId: string, payload: ReceivePayload): Observable<Document> {
+    return this.api.post<Document>(API_ENDPOINTS.warehouses.receiveDocument(warehouseId, documentId), payload, {
+      context: withSilentErrors(),
+    });
   }
 }

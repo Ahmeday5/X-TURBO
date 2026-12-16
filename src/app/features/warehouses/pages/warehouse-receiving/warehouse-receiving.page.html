@@ -1,0 +1,103 @@
+<!-- Cell / card templates -->
+<ng-template #numberCell [appRowOf]="list.items()" let-d>
+  <div class="wr-number">
+    <span class="wr-kind" [class.wr-kind--return]="kindOf(d).isReturn">{{ kindOf(d).label }}</span>
+    <span class="ui-code ltr">{{ d.number }}</span>
+    <small><app-icon name="calendar" [size]="11" /> {{ day(d.date) }}</small>
+  </div>
+</ng-template>
+
+<ng-template #supplierCell [appRowOf]="list.items()" let-d>
+  <div class="wr-stack wr-stack--start">
+    <strong>{{ d.partyName ?? '—' }}</strong>
+    @if (d.reference) {<small>فاتورة المورد {{ d.reference }}</small>}
+  </div>
+</ng-template>
+
+<ng-template #qtyCell [appRowOf]="list.items()" let-d>
+  <div class="wr-stack">
+    <span>{{ linesLabel(d.linesCount) }}</span>
+    <small>كمية {{ int(d.totalQty) }}</small>
+  </div>
+</ng-template>
+
+<ng-template #totalCell [appRowOf]="list.items()" let-d>
+  <strong class="wr-total">{{ money(d.total) }}</strong>
+</ng-template>
+
+<ng-template #createdCell [appRowOf]="list.items()" let-d>
+  <div class="wr-stack">
+    <span>{{ relative(d.createdAt) }}</span>
+    <small>{{ d.createdBy }}</small>
+  </div>
+</ng-template>
+
+<ng-template #actions [appRowOf]="list.items()" let-d>
+  <div class="row-actions">
+    <button type="button" class="ui-btn ui-btn--primary ui-btn--sm" title="استلام المستند"
+      [attr.aria-label]="'استلام ' + d.number" (click)="open(d)">
+      <app-icon name="check" [size]="15" /> وصلت
+    </button>
+  </div>
+</ng-template>
+
+<ng-template #card [appRowOf]="list.items()" let-d>
+  <button type="button" class="wr-card" (click)="open(d)">
+    <header class="wr-card__head">
+      <span class="wr-kind" [class.wr-kind--return]="kindOf(d).isReturn">{{ kindOf(d).label }}</span>
+      <span class="ui-code ltr">{{ d.number }}</span>
+    </header>
+    <strong class="wr-card__title">{{ d.partyName ?? '—' }}</strong>
+    <span class="wr-card__meta">
+      <app-icon name="calendar" [size]="12" /> {{ day(d.date) }} · {{ linesLabel(d.linesCount) }} · كمية {{ int(d.totalQty) }}
+    </span>
+    <footer class="wr-card__foot">
+      <strong>{{ money(d.total) }}</strong>
+      <small>{{ relative(d.createdAt) }}</small>
+    </footer>
+  </button>
+</ng-template>
+
+<!-- Page -->
+<app-page-header [navId]="navId()">
+  <button type="button" class="refresh-btn" [class.is-spinning]="list.loading()" [disabled]="list.loading()"
+    title="تحديث" aria-label="تحديث طابور الاستلام" (click)="reload()">
+    <app-icon name="refresh" [size]="16" />
+  </button>
+</app-page-header>
+
+@if (noWarehouses()) {
+<p class="wr-note"><app-icon name="alert" [size]="15" /> لا توجد مخازن نشطة — فعّل مخزنًا أو أضف مخزنًا لعرض مستنداته.</p>
+} @else {
+<app-status-tabs label="المخزن" [tabs]="warehouseTabs()" [active]="warehouseId()"
+  (activeChange)="selectWarehouse($event)" />
+
+<p class="wr-note wr-note--info">
+  <app-icon name="clock" [size]="15" />
+  <span>
+    سجِّل الكمية الفعلية التي وصلت لكل صنف وتاريخ الوصول. السطر بكمية صفر لا يُحتسب،
+    وبعد الاستلام يُرحَّل المستند تلقائيًا ويُحسب الإجمالي على الفعلي.
+  </span>
+</p>
+
+<app-list-toolbar placeholder="ابحث برقم المستند أو المورد أو رقم فاتورة المورد…" [search]="state.query().search"
+  [view]="state.view()" [sort]="state.query().sort" [sortOptions]="sortOptions" [count]="list.count()"
+  [activeFilters]="0" (searchChange)="state.setSearch($event)" (sortChange)="state.setSort($event)"
+  (viewChange)="state.setView($event)" />
+
+<app-data-table [rowClickable]="true" (rowClick)="open($event)" [columns]="columns()" [data]="list.items()"
+  [view]="state.view()" [sort]="state.query().sort" [loading]="list.loading() || resolving()"
+  [initialLoading]="list.initialLoading() || resolving()" [error]="list.error()"
+  [skeletonCount]="state.query().pageSize" [cardTemplate]="card" [actionsTemplate]="actions" emptyIcon="check"
+  emptyTitle="لا شيء بانتظار الاستلام" [emptyText]="emptyText()"
+  (sortChange)="state.toggleSort($event)" (retry)="list.reload()" />
+
+<app-pagination class="wr-pager" [pageIndex]="state.query().pageIndex" [pageSize]="state.query().pageSize"
+  [count]="list.count()" [totalPages]="list.totalPages()" [pageSizeOptions]="[12, 24, 48]"
+  [disabled]="list.loading()" (pageChange)="state.setPage($event)" (pageSizeChange)="state.setPageSize($event)" />
+}
+
+@if (warehouseId(); as wid) {
+<app-receive-editor [warehouseId]="wid" [documentId]="receiving() || null" (closed)="closeEditor()"
+  (received)="onReceived()" />
+}

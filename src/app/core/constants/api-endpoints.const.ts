@@ -101,6 +101,17 @@ export const API_ENDPOINTS = {
      * Allowed for Items.View | Inventory.View | Invoices.View | Pos.Access.
      */
     lookup: 'items/lookup',
+    /**
+     * POST `{ percent, sale, purchase, pos, groupId?, activeOnly? }` — raises /
+     * lowers prices in bulk. `percent` > 0 up, < 0 down. Returns `{ matched, updated }`.
+     * 422 on an empty price selection, zero percent, or a drop past −100%.
+     */
+    bulkPrice: 'items/bulk-price',
+    /**
+     * POST multipart (`file`: `.xlsx`), `?dryRun=true` to preview. Always 200
+     * with an `ImportReport` (`success:false` = the file was rejected, see `errors`).
+     */
+    import: 'items/import',
     byId: (id: string) => `items/${seg(id)}`,
     /** PATCH `{ posPrice }` (`null` = sell at the sale price) → the updated item. App price untouched. */
     posPrice: (itemId: string) => `items/${seg(itemId)}/pos-price`,
@@ -176,6 +187,18 @@ export const API_ENDPOINTS = {
      * Warehouses.View — activate / cancel go through `documents.post` / `documents.cancel`.
      */
     purchaseInvoices: (id: string) => `warehouses/${seg(id)}/purchase-invoices`,
+    /**
+     * Receiving flow (Warehouses.View) — full `Document` of one purchase invoice
+     * or purchase-return in this warehouse's queue, with `lineNo` / `receivedDate`.
+     */
+    document: (id: string, documentId: string) => `warehouses/${seg(id)}/documents/${seg(documentId)}`,
+    /**
+     * POST `{ receivedDate, lines:[{ lineNo, receivedQty, reason? }] }` — the
+     * keeper records what actually arrived; the document is posted on the real
+     * quantities and leaves the queue. 422 (quantities/reasons), 409
+     * `ALREADY_RECEIVED` / `NOTHING_RECEIVED`.
+     */
+    receiveDocument: (id: string, documentId: string) => `warehouses/${seg(id)}/documents/${seg(documentId)}/receive`,
   },
 
   stock: {

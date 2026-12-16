@@ -1,0 +1,95 @@
+<app-drawer [open]="open()" label="استلام المستند" (closed)="close()">
+  <div drawer-title class="re-title">
+    @if (doc.value(); as d) {
+    <span class="re-title__kind" [class.re-title__kind--return]="isReturn()">{{ kindLabel() }}</span>
+    <span class="ui-code ltr">{{ d.number }}</span>
+    <small>{{ d.partyName ?? '—' }}</small>
+    } @else {
+    <span>استلام المخزن</span>
+    }
+  </div>
+
+  @if (doc.loading() && !doc.value()) {
+  <p class="re-state"><span class="re-spinner" aria-hidden="true"></span> جارٍ تحميل المستند…</p>
+  } @else if (doc.error()) {
+  <p class="re-state re-state--error">
+    <app-icon name="alert" [size]="16" /> {{ doc.error() }}
+    <button type="button" class="ui-btn ui-btn--ghost" (click)="doc.reload()">إعادة المحاولة</button>
+  </p>
+  }
+
+  @if (doc.value(); as d) {
+
+  <label class="ui-field re-date">
+    <span class="ui-label is-required">تاريخ الوصول</span>
+    <input class="ui-input" type="date" [value]="receivedDate()" (change)="receivedDate.set($any($event.target).value)" />
+    @if (attempted() && !receivedDate()) {<span class="ui-field-error" role="alert">اكتب تاريخ الوصول.</span>}
+  </label>
+
+  @if (isReturn()) {
+  <p class="re-hint re-hint--return">
+    <app-icon name="alert" [size]="14" /> مرتجع شراء — اختر سبب الإرجاع لكل سطر مستلَم.
+  </p>
+  }
+
+  <ul class="re-lines">
+    @for (row of rows(); track row.lineNo) {
+    <li class="re-line" [class.is-zero]="row.receivedQty === 0" [class.has-error]="!!lineErrors()[row.lineNo]">
+      <div class="re-line__item">
+        <app-product-thumb [src]="row.imageUrl" [alt]="row.name" [size]="38" zoomable />
+        <div class="re-line__text">
+          <strong>{{ row.name }}</strong>
+          <small class="ltr">{{ row.code }}</small>
+        </div>
+        <span class="re-line__no">#{{ row.lineNo }}</span>
+      </div>
+
+      <div class="re-line__qty">
+        <label>
+          <span>المستلَم</span>
+          <input class="ui-input" type="number" min="0" [max]="row.qty" step="1" inputmode="numeric"
+            [value]="row.receivedQty" (input)="setQty(row, $any($event.target).value)"
+            [attr.aria-label]="'الكمية المستلمة للسطر ' + row.lineNo" />
+        </label>
+        <span class="re-line__of">من {{ int(row.qty) }} {{ row.unit }}</span>
+      </div>
+
+      @if (isReturn() && row.receivedQty > 0) {
+      <div class="re-line__reason">
+        <select class="ui-input" [value]="row.reason" (change)="setReason(row, $any($event.target).value)"
+          [attr.aria-label]="'سبب إرجاع السطر ' + row.lineNo">
+          <option value="" disabled>اختر سبب الإرجاع…</option>
+          @for (r of reasons; track r) {<option [value]="r">{{ r }}</option>}
+        </select>
+        @if (row.reason === otherReason) {
+        <input class="ui-input" type="text" maxlength="200" placeholder="اكتب السبب"
+          [value]="row.reasonOther" (input)="setReasonOther(row, $any($event.target).value)" />
+        }
+        @if (attempted() && reasonMissing(row)) {
+        <span class="ui-field-error" role="alert">اكتب سبب إرجاع السطر {{ row.lineNo }}.</span>
+        }
+      </div>
+      }
+
+      @if (lineErrors()[row.lineNo]; as msg) {
+      <span class="ui-field-error" role="alert">{{ msg }}</span>
+      }
+    </li>
+    }
+  </ul>
+
+  <p class="re-summary">
+    <span>الأسطر المستلَمة: <strong>{{ receivedLines() }}</strong> من {{ rows().length }}</span>
+    <span>إجمالي الكمية: <strong>{{ int(totalReceived()) }}</strong></span>
+  </p>
+  }
+
+  <div drawer-footer>
+    <button type="button" class="ui-btn ui-btn--ghost" [disabled]="saving()" (click)="close()">إلغاء</button>
+    <button type="button" class="ui-btn ui-btn--primary" [disabled]="saving() || !doc.value() || !anyReceived()"
+      (click)="submit()" [attr.aria-busy]="saving()">
+      @if (saving()) {<span class="re-spinner" aria-hidden="true"></span>} @else {<app-icon name="check" [size]="16" />}
+      {{ saving() ? 'جارٍ الاستلام…' : 'وصلت — استلام' }}
+    </button>
+  </div>
+</app-drawer>

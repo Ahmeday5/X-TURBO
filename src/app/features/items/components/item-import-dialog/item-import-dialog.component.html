@@ -1,0 +1,79 @@
+<app-modal [open]="open()" title="استيراد أصناف (Excel)" size="md" (closed)="close()">
+  <div class="iid">
+    <!-- File picker -->
+    @if (!file()) {
+    <label class="iid-drop">
+      <input type="file" [accept]="accept" (change)="pick($event)" hidden />
+      <app-icon name="upload" [size]="28" />
+      <strong>اختر ملف Excel (.xlsx)</strong>
+      <small>استخدم القالب الرسمي products-template.xlsx لضمان تطابق الأعمدة.</small>
+    </label>
+    } @else {
+    <div class="iid-file">
+      <app-icon name="file" [size]="20" />
+      <span class="iid-file__name">{{ file()!.name }}</span>
+      <button type="button" class="ui-icon-btn" title="إزالة الملف" [disabled]="busy()" (click)="clearFile()">
+        <app-icon name="x" [size]="15" />
+      </button>
+    </div>
+    }
+
+    @if (uploadPercent() !== null && busy()) {
+    <div class="iid-progress" role="progressbar" [attr.aria-valuenow]="uploadPercent()">
+      <span [style.width.%]="uploadPercent()"></span>
+    </div>
+    }
+
+    @if (uploadError(); as msg) {
+    <p class="iid-reject" role="alert"><app-icon name="alert" [size]="15" /> {{ msg }}</p>
+    }
+
+    <!-- Report -->
+    @if (report(); as r) {
+    <div class="iid-report" [class.is-bad]="!r.success">
+      <p class="iid-report__head">
+        @if (r.success) {
+        <app-icon name="check" [size]="16" />
+        {{ result()!.dryRun ? 'معاينة ناجحة — لم يُحفظ شيء بعد.' : 'تم الاستيراد بنجاح.' }}
+        } @else {
+        <app-icon name="alert" [size]="16" /> الملف مرفوض — لم يُحفظ شيء.
+        }
+      </p>
+
+      @if (counts().length) {
+      <ul class="iid-counts">
+        @for (c of counts(); track c[0]) {
+        <li><span>{{ c[0] }}</span><strong>{{ c[1] }}</strong></li>
+        }
+      </ul>
+      }
+
+      @if (r.errors.length) {
+      <div class="iid-msgs iid-msgs--err">
+        <h4><app-icon name="alert" [size]="14" /> أخطاء ({{ r.errors.length }})</h4>
+        <ul>@for (e of r.errors; track $index) {<li>{{ e }}</li>}</ul>
+      </div>
+      }
+
+      @if (r.warnings.length) {
+      <div class="iid-msgs iid-msgs--warn">
+        <h4><app-icon name="alert" [size]="14" /> تنبيهات ({{ r.warnings.length }})</h4>
+        <ul>@for (w of r.warnings; track $index) {<li>{{ w }}</li>}</ul>
+      </div>
+      }
+    </div>
+    }
+  </div>
+
+  <div modal-footer>
+    <button type="button" class="ui-btn ui-btn--ghost" [disabled]="busy()" (click)="close()">إغلاق</button>
+    <button type="button" class="ui-btn ui-btn--ghost" [disabled]="!file() || busy()" (click)="preview()">
+      @if (running() === 'preview') {<span class="iid-spinner" aria-hidden="true"></span>} @else {<app-icon name="eye" [size]="16" />}
+      معاينة
+    </button>
+    <button type="button" class="ui-btn ui-btn--primary" [disabled]="!file() || busy()" (click)="runImport()">
+      @if (running() === 'import') {<span class="iid-spinner" aria-hidden="true"></span>} @else {<app-icon name="upload" [size]="16" />}
+      استيراد فعلي
+    </button>
+  </div>
+</app-modal>

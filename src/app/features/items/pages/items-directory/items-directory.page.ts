@@ -22,6 +22,8 @@ import { discountedPrice, Item, ITEM_ERROR_CODES, marginPct, STOCK_FILTER_LABEL,
 import { CarFilterComponent } from '../../../cars/components/car-filter/car-filter.component';
 import { CAR_FILTER_KEYS, CarFilter, carFilterFrom } from '../../../cars/models/car-filter.model';
 import { PosPriceEditorComponent } from '../../components/pos-price-editor/pos-price-editor.component';
+import { BulkPriceDialogComponent } from '../../components/bulk-price-dialog/bulk-price-dialog.component';
+import { ItemImportDialogComponent } from '../../components/item-import-dialog/item-import-dialog.component';
 import { ApiError } from '../../../../core/models/api-response.model';
 import { hasErrorCode } from '../../../../core/http/api-error-codes';
 import { ItemGroupsService } from '../../services/item-groups.service';
@@ -47,6 +49,8 @@ import { LabelPrintService } from '../../services/label-print.service';
     RatingStarsComponent,
     CarFilterComponent,
     PosPriceEditorComponent,
+    BulkPriceDialogComponent,
+    ItemImportDialogComponent,
   ],
   templateUrl: './items-directory.page.html',
   styleUrl: './items-directory.page.scss',
@@ -73,6 +77,10 @@ export class ItemsDirectoryPage {
   protected readonly list = createListResource(this.state.query, (q) => this.items.list(q));
   protected readonly groups = toSignal(inject(ItemGroupsService).lookup(), { initialValue: [] });
 
+  /** Bulk price-change and Excel-import dialogs. */
+  protected readonly bulkPriceOpen = signal(false);
+  protected readonly importOpen = signal(false);
+
   // ── Details drawer (👁) — always fetched by id for the server's current state ──
   protected readonly viewId = signal<string | null>(null);
   protected readonly viewed = createQueryResource(this.viewId, (id) => this.items.get(id!), {
@@ -95,6 +103,7 @@ export class ItemsDirectoryPage {
   private readonly availableCell = viewChild.required<TemplateRef<{ $implicit: Item }>>('availableCell');
 
   protected readonly sortOptions: SortOption[] = [
+    { key: 'sku', label: 'SKU' },
     { key: 'code', label: 'الكود' },
     { key: 'name', label: 'الاسم' },
     { key: 'salePrice', label: 'سعر البيع' },
@@ -109,7 +118,7 @@ export class ItemsDirectoryPage {
   /** Computed from the view-child signals, so cell templates resolve after view init. */
   protected readonly columns = computed<TableColumn<Item>[]>(() => [
     { key: 'imageUrl', label: 'الصورة', width: '64px', align: 'center', cellTemplate: this.photoCell() },
-    { key: 'code', label: 'الكود', sortable: true, width: '120px', cellTemplate: this.codeCell() },
+    { key: 'sku', label: 'SKU', sortable: true, width: '130px', cellTemplate: this.codeCell() },
     { key: 'name', label: 'الصنف', sortable: true, cellTemplate: this.nameCell() },
     { key: 'unit', label: 'الوحدة', width: '90px' },
     { key: 'salePrice', label: 'السعر · التطبيق / نقطة البيع', sortable: true, align: 'end', cellTemplate: this.priceCell() },
@@ -130,6 +139,11 @@ export class ItemsDirectoryPage {
 
   protected setCar(car: CarFilter): void {
     this.state.setFilters({ ...car });
+  }
+
+  /** A bulk price change or an Excel import changed items — refresh the grid. */
+  protected onItemsChanged(): void {
+    this.list.reload();
   }
 
   /** The server answered with the updated item — reload so sorting by price stays right. */
@@ -172,7 +186,8 @@ export class ItemsDirectoryPage {
         this.list.reload();
       },
       error: (err: ApiError) => {
-        if (hasErrorCode(err, ITEM_ERROR_CODES.hasMovements)) void this.offerDeactivate(item, err.message);
+        if (hasErrorCode(err, ITEM_ERROR_CODES.hasMovements) || hasErrorCode(err, ITEM_ERROR_CODES.hasStock))
+          void this.offerDeactivate(item, err.message);
         else this.toast.error(err.message);
       },
     });

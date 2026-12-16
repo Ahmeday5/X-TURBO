@@ -1,0 +1,57 @@
+<app-modal [open]="open()" title="رفع / تعديل الأسعار %" size="sm" (closed)="close()">
+  <form id="bulk-price-form" class="bpd" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <label class="ui-field">
+      <span class="ui-label is-required">نسبة التغيير %</span>
+      <input class="ui-input ltr" type="number" step="0.1" inputmode="decimal" formControlName="percent"
+        placeholder="5 للزيادة · ‎-5 للخفض" />
+      <span class="ui-hint">قيمة موجبة ترفع الأسعار، وسالبة تخفضها. مثال: 5 = +5%، ‎-10 = ‎-10%.</span>
+      <app-form-error [control]="form.controls.percent" label="نسبة التغيير" />
+    </label>
+
+    <fieldset class="bpd-prices" [class.is-invalid]="noTargets() && form.controls.sale.touched">
+      <legend class="ui-label is-required">الأسعار المراد تعديلها</legend>
+      @for (f of fields; track f.key) {
+      <label class="bpd-check">
+        <input type="checkbox" [formControlName]="f.key" />
+        <span class="bpd-check__text">
+          {{ f.label }}
+          <small>{{ f.hint }}</small>
+        </span>
+      </label>
+      }
+      @if (noTargets() && form.controls.sale.touched) {
+      <p class="ui-field-error" role="alert">اختر سعرًا واحدًا على الأقل لتغييره.</p>
+      }
+    </fieldset>
+
+    <label class="ui-field">
+      <span class="ui-label">المجموعة (اختياري)</span>
+      <select class="ui-input" formControlName="groupId">
+        <option value="">كل المجموعات</option>
+        @for (g of groups(); track g.id) {
+        <option [value]="g.id">{{ g.name }}</option>
+        }
+      </select>
+      <span class="ui-hint">حدِّد مجموعة لقصر التعديل عليها.</span>
+    </label>
+
+    <label class="ui-switch">
+      <input type="checkbox" formControlName="activeOnly" />
+      <span class="ui-switch__track"></span>
+      {{ form.controls.activeOnly.value ? 'الأصناف المفعّلة فقط' : 'كل الأصناف (مفعّلة وموقوفة)' }}
+    </label>
+
+    <p class="bpd-note" role="note">
+      <app-icon name="alert" [size]="13" /> سعر نقطة البيع يتغيّر فقط للأصناف التي لها سعر نقطة بيع صريح.
+    </p>
+  </form>
+
+  <div modal-footer>
+    <button type="button" class="ui-btn ui-btn--ghost" [disabled]="saving()" (click)="close()">إلغاء</button>
+    <button type="submit" form="bulk-price-form" class="ui-btn ui-btn--primary" [disabled]="saving()"
+      [attr.aria-busy]="saving()">
+      @if (saving()) {<span class="bpd-spinner" aria-hidden="true"></span>} @else {<app-icon name="coins" [size]="16" />}
+      {{ saving() ? 'جارٍ التطبيق…' : 'تطبيق التعديل' }}
+    </button>
+  </div>
+</app-modal>

@@ -75,6 +75,8 @@ export const COMPATIBLE_WITH_MAX = 500;
 export const ITEM_ERROR_CODES = {
   /** Item has stock movements — can never be deleted, only deactivated. */
   hasMovements: 'ITEM_HAS_MOVEMENTS',
+  /** Item still has a stock balance — can't be deleted, only deactivated. */
+  hasStock: 'ITEM_HAS_STOCK',
   /** Group still contains items. */
   groupHasItems: 'GROUP_HAS_ITEMS',
   /** The chosen group has sub-groups — items attach to leaf groups only. */

@@ -168,7 +168,7 @@ export class PosTerminalPage {
     const tokens = tokenize(this.term());
     const group = this.groupId();
     return (this.items.value() ?? [])
-      .filter((i) => (!group || i.groupId === group) && matchesAll([i.name, i.code, i.barcode, i.brand], tokens))
+      .filter((i) => (!group || i.groupId === group) && matchesAll([i.name, i.sku, i.code, i.barcode, i.brand], tokens))
       .sort((a, b) => Number(b.available > 0) - Number(a.available > 0));
   });
 

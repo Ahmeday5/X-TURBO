@@ -247,6 +247,14 @@ export const NAV_SECTIONS: readonly NavSection[] = [
             keywords: ['مستودعات'],
           },
           {
+            id: 'warehouses.receiving',
+            label: 'استلام المخزن',
+            route: '/warehouses/receiving',
+            icon: 'clipboard',
+            description: 'استلام فواتير ومرتجعات الشراء — تسجيل الكميات الفعلية وتاريخ الوصول',
+            keywords: ['استلام', 'وصلت', 'فاتورة شراء', 'مرتجع شراء', 'أمين المخزن', 'الكمية الفعلية'],
+          },
+          {
             id: 'warehouses.purchase-review',
             label: 'مراجعة فواتير الشراء',
             route: '/warehouses/purchase-review',

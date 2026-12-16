@@ -6,7 +6,7 @@
   <span class="ic__avatar" [style.--chip]="it.groupColor || 'var(--txt3)'"><app-icon name="box" [size]="20" /></span>
   }
   <div class="ic__title">
-    <span class="ui-code">{{ it.code || '—' }}</span>
+    <span class="ui-code" [title]="it.sku ? 'رقم SKU' : 'كود النظام'">{{ it.sku || it.code || '—' }}</span>
     <h3>{{ it.name || 'اسم الصنف' }}</h3>
   </div>
 </header>
@@ -15,6 +15,7 @@
   @if (it.groupName) {
   <span class="ui-chip" [style.--chip]="it.groupColor">{{ it.groupName }}</span>
   }
+  @if (it.brand) {<span class="ui-chip ic__brand">{{ it.brand }}</span>}
   <span class="status-pill" [class.status-pill--good]="it.isActive" [class.status-pill--neutral]="!it.isActive">
     {{ it.isActive ? 'نشط' : 'موقوف' }}
   </span>

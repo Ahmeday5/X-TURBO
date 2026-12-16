@@ -5,8 +5,13 @@
 
 <ng-template #codeCell let-item>
   <div class="id-codes">
-    <span class="ui-code">{{ item.code }}</span>
-    @if (item.sku) {<small class="ltr" title="رقم SKU">SKU {{ item.sku }}</small>}
+    @if (item.sku) {
+    <span class="ui-code" title="رقم SKU">{{ item.sku }}</span>
+    <small class="ltr id-codes__alt" title="كود النظام">{{ item.code }}</small>
+    } @else {
+    <span class="ui-code" title="كود النظام">{{ item.code }}</span>
+    <small class="id-codes__alt id-codes__alt--none">بدون SKU</small>
+    }
   </div>
 </ng-template>
 
@@ -98,6 +103,14 @@
     title="فتح صفحة الملصقات بأصناف هذه الصفحة لتحديد عدد النسخ قبل الطباعة">
     <app-icon name="barcode" [size]="16" /> باركود الصفحة
   </button>
+  <button type="button" class="ui-btn ui-btn--ghost" (click)="importOpen.set(true)"
+    title="استيراد أصناف من ملف Excel">
+    <app-icon name="upload" [size]="16" /> استيراد أصناف
+  </button>
+  <button type="button" class="ui-btn ui-btn--ghost" (click)="bulkPriceOpen.set(true)"
+    title="رفع أو خفض الأسعار بنسبة مئوية دفعة واحدة">
+    <app-icon name="coins" [size]="16" /> رفع/تعديل الأسعار %
+  </button>
   <a class="ui-btn ui-btn--ghost" routerLink="/items/groups"><app-icon name="folder" [size]="16" /> المجموعات</a>
   <a class="ui-btn ui-btn--primary" routerLink="/items/define"><app-icon name="plus" [size]="16" /> صنف جديد</a>
 </app-page-header>
@@ -158,3 +171,8 @@
 <app-pagination class="id-pager" [pageIndex]="state.query().pageIndex" [pageSize]="state.query().pageSize"
   [count]="list.count()" [totalPages]="list.totalPages()" [pageSizeOptions]="[12, 24, 48, 96]"
   [disabled]="list.loading()" (pageChange)="state.setPage($event)" (pageSizeChange)="state.setPageSize($event)" />
+
+<app-bulk-price-dialog [open]="bulkPriceOpen()" [groups]="groups()" (closed)="bulkPriceOpen.set(false)"
+  (applied)="onItemsChanged()" />
+
+<app-item-import-dialog [open]="importOpen()" (closed)="importOpen.set(false)" (imported)="onItemsChanged()" />

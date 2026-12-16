@@ -39,6 +39,8 @@ export function isOpenStatus(status: DocStatus): boolean {
 export type DocPaymentMethod = 'cash' | 'card' | 'wallet' | 'bank' | 'credit';
 
 export interface DocLine {
+  /** 1-based line number within the document — the key for the receive action. */
+  lineNo: number;
   itemId: string;
   code: string;
   name: string;
@@ -50,6 +52,8 @@ export interface DocLine {
   discountPct: number;
   /** qty × price × (1 − discountPct/100), rounded to 2dp. */
   total: number;
+  /** Reason for the line (purchase-return receiving) — free text, else `null`. */
+  reason: string | null;
   /**
    * The item's CURRENT primary photo (public URL, no token) — `null` = none.
    * Not a snapshot: an old document shows the item's latest photo.
@@ -64,6 +68,8 @@ interface DocumentHeader {
   number: string;
   /** ISO date (YYYY-MM-DD). */
   date: string;
+  /** Arrival date recorded on the warehouse receiving step — `null` before receipt. */
+  receivedDate: string | null;
   /** Reservation pickup / quotation validity / credit due date. */
   dueDate: string | null;
   partyId: string | null;
@@ -138,7 +144,38 @@ export const DOCUMENT_ERROR_CODES = {
   hasReturns: 'DOCUMENT_HAS_RETURNS',
   /** Credit sale would push the customer past their credit limit. */
   creditLimitExceeded: 'CREDIT_LIMIT_EXCEEDED',
+  /** Receive refused — the document was already received. */
+  alreadyReceived: 'ALREADY_RECEIVED',
+  /** Receive refused — every line's received quantity was 0. */
+  nothingReceived: 'NOTHING_RECEIVED',
+  /** A purchase-return must be received from the warehouse, not posted directly. */
+  returnNeedsReceipt: 'RETURN_NEEDS_RECEIPT',
 } as const;
+
+/** One received line: the keeper sets the real quantity (and a reason for returns). */
+export interface ReceiveLinePayload {
+  lineNo: number;
+  /** Actual quantity that arrived (0 ≤ receivedQty ≤ ordered qty). 0 drops the line. */
+  receivedQty: number;
+  /** Required for every received line of a purchase-return. */
+  reason?: string;
+}
+
+/**
+ * Preset reasons a keeper picks when receiving a purchase-return line (why the
+ * goods are going back). The last entry, "أخرى", switches to a free-text box.
+ */
+export const RETURN_RECEIPT_REASONS = ['تالف', 'منتهي الصلاحية', 'غير مطابق للمواصفات', 'فائض عن الحاجة', 'خطأ في الطلب', 'أخرى'] as const;
+export type ReturnReceiptReason = (typeof RETURN_RECEIPT_REASONS)[number];
+export const RETURN_REASON_OTHER: ReturnReceiptReason = 'أخرى';
+
+/** `POST warehouses/:id/documents/:docId/receive`. */
+export interface ReceivePayload {
+  /** Arrival date (YYYY-MM-DD). */
+  receivedDate: string;
+  /** Only the lines that actually arrived (0-qty lines are dropped). */
+  lines: ReceiveLinePayload[];
+}
 
 export interface DocLinePayload {
   itemId: string;

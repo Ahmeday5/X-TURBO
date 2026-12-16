@@ -56,7 +56,7 @@ export function tokenize(query: string): string[] {
 }
 
 /** True when every token appears in at least one of the texts. */
-export function matchesAll(texts: ReadonlyArray<string | undefined>, tokens: readonly string[]): boolean {
+export function matchesAll(texts: ReadonlyArray<string | null | undefined>, tokens: readonly string[]): boolean {
   if (!tokens.length) return true;
   const haystack = texts.filter(Boolean).map((t) => normalizeArabic(t!)).join(' ');
   return tokens.every((token) => haystack.includes(token));

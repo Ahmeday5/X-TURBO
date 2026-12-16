@@ -57,9 +57,12 @@
           [attr.aria-label]="'إضافة ' + i.name">
           @if (inCart(i.id)) {<span class="pt-item__qty">{{ inCart(i.id) }}</span>}
           @if (i.available <= 0) {<span class="pt-item__out">غير متوفر</span>}
-          <span class="pt-item__group">{{ i.groupName }}</span>
+          <span class="pt-item__group">
+            {{ i.groupName }}
+            @if (i.brand) {<span class="pt-item__brand">{{ i.brand }}</span>}
+          </span>
           <span class="pt-item__name">{{ i.name }}</span>
-          <span class="pt-item__code ltr">{{ i.code }}</span>
+          <span class="pt-item__code ltr">{{ i.sku || i.code }}</span>
           <span class="pt-item__foot">
             <strong [class.pt-item__price--under]="canEditPrice()">{{ money(i.posPrice) }}</strong>
             <span class="pt-item__stock">

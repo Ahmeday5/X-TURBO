@@ -5,6 +5,9 @@ import { withSilentErrors, withSkipLoader } from '../../../core/http/http-contex
 import { PagedResponse } from '../../../core/models/api-response.model';
 import { ListQuery, toListParams } from '../../../core/models/list-query.model';
 import { Item, ItemPayload } from '../models/item.model';
+import { BulkPricePayload, BulkPriceResult } from '../models/item-bulk-price.model';
+import { ImportReport } from '../models/item-import.model';
+import { UploadEvent } from '../../../core/services/api.service';
 import { API_ENDPOINTS } from '../../../core/constants/api-endpoints.const';
 
 @Injectable({ providedIn: 'root' })
@@ -37,10 +40,32 @@ export class ItemsService {
   }
 
   /**
-   * Errors are NOT toasted — the caller decides (409 `ITEM_HAS_MOVEMENTS`
-   * offers to deactivate the item instead).
+   * Errors are NOT toasted — the caller decides (409 `ITEM_HAS_MOVEMENTS` /
+   * `ITEM_HAS_STOCK` offer to deactivate the item instead).
    */
   delete(id: string): Observable<void> {
     return this.api.delete<void>(API_ENDPOINTS.items.byId(id), { context: withSilentErrors() });
+  }
+
+  /**
+   * Raises / lowers prices in bulk. Silent — the modal shows the 422 message
+   * ("اختر سعرًا…", "نسبة غير صفرية", "أكبر من −100%") on its own.
+   */
+  bulkPrice(payload: BulkPricePayload): Observable<BulkPriceResult> {
+    return this.api.post<BulkPriceResult>(API_ENDPOINTS.items.bulkPrice, payload, { context: withSilentErrors() });
+  }
+
+  /**
+   * Imports an Excel sheet (`dryRun` previews without saving). Reports upload
+   * progress, then the server's `ImportReport`. Silent — a rejected file (422
+   * `FILE_*`) and an in-report `success:false` are both shown by the caller.
+   */
+  import(file: File, dryRun: boolean): Observable<UploadEvent<ImportReport>> {
+    const body = new FormData();
+    body.append('file', file);
+    return this.api.upload<ImportReport>(API_ENDPOINTS.items.import, body, {
+      params: { dryRun: dryRun ? true : null },
+      context: withSilentErrors(),
+    });
   }
 }

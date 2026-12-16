@@ -10,7 +10,7 @@ export type ItemCardData = Pick<
   Item,
   'code' | 'name' | 'groupName' | 'groupColor' | 'unit' | 'salePrice' | 'purchasePrice' | 'stock' | 'minStock' | 'isActive'
 > &
-  Partial<Pick<Item, 'reserved' | 'available' | 'level' | 'posPrice' | 'imageUrl'>>;
+  Partial<Pick<Item, 'sku' | 'brand' | 'reserved' | 'available' | 'level' | 'posPrice' | 'imageUrl'>>;
 
 /** Item summary used by the directory's card view and the form's live preview. */
 @Component({

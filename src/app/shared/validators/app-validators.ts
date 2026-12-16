@@ -192,6 +192,23 @@ export const AppValidators = {
     });
   },
 
+  /**
+   * A price-change percentage: a real number, non-zero, strictly greater than
+   * −100% (you can't cut more than the whole price). Mirrors the bulk-price
+   * API's two 422 rules so the user sees them before sending.
+   */
+  nonZeroPercentWithinLimit(): ValidatorFn {
+    return (control: AbstractControl): ValidationErrors | null => {
+      const raw = String(control.value ?? '').trim();
+      if (!raw) return null;
+      const n = Number(raw);
+      if (!Number.isFinite(n)) return { nonZeroPercent: 'أدخل نسبة بالأرقام الإنجليزية — مثال: 5 للزيادة أو ‎-5 للخفض' };
+      if (n === 0) return { nonZeroPercent: 'أدخل نسبة تغيير غير صفرية — مثال: 5 للزيادة أو ‎-5 للخفض' };
+      if (n <= -100) return { nonZeroPercent: `نسبة الخفض يجب أن تكون أكبر من ‎-100% (المكتوب ${raw})` };
+      return null;
+    };
+  },
+
   /** ISO-4217 currency code: exactly 3 capital English letters. */
   currencyCode(): ValidatorFn {
     return formatValidator('currencyCode', (v) => {
