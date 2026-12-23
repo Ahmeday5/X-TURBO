@@ -1,12 +1,9 @@
 import { environment } from '../../../../environments/environment';
-import { PRINT_WHEN_IMAGES_READY_SCRIPT } from '../../../shared/utils/print-window.util';
+import { escapeHtml as esc, PRINT_FONT_STACK, printHtml } from '../../../shared/utils/print.util';
 import { barcodeSvg } from '../../../shared/barcode/code128';
 import { formatFullDate, formatInteger, formatMoney } from '../../../shared/utils/format.util';
 import { DOC_KIND_CONFIG, DOC_PAYMENT_LABEL, Document, docStatusView } from '../models/document.model';
 import { partyLabel, tracksPayment } from './document-view';
-
-const esc = (value: unknown): string =>
-  String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
 const date = (iso: string | null) => (iso ? formatFullDate(iso.slice(0, 10)) : '—');
 
@@ -19,16 +16,17 @@ export interface PrintDocumentOptions {
 }
 
 /**
- * Prints a clean A4 copy of a document in its own window, so nothing of the
- * app shell (drawer, sidebar, theme) leaks into the printout. With photos,
- * printing waits until they load (capped), so none prints blank.
- *
- * Returns `false` when the browser blocked the window.
+ * Prints a clean A4 copy of a document (invoice, return, quotation,
+ * transfer…), so nothing of the app shell (drawer, sidebar, theme) leaks into
+ * the printout. The print engine waits for line photos and the Arabic font.
  */
-export function printDocument(doc: Document, options: PrintDocumentOptions = { showImages: true }): boolean {
+export function printDocument(doc: Document, options: PrintDocumentOptions = { showImages: true }): Promise<void> {
+  return printHtml(documentPrintHtml(doc, options));
+}
+
+/** The A4 print document of `doc` (a complete HTML page). */
+export function documentPrintHtml(doc: Document, options: PrintDocumentOptions = { showImages: true }): string {
   const cfg = DOC_KIND_CONFIG[doc.kind];
-  const win = window.open('', '_blank', 'width=900,height=1000');
-  if (!win) return false;
 
   const meta: Array<[string, string]> = [
     ['الرقم', doc.number],
@@ -73,12 +71,12 @@ export function printDocument(doc: Document, options: PrintDocumentOptions = { s
       ]
     : [['إجمالي الكميات', formatInteger(doc.lines.reduce((s, l) => s + l.qty, 0))]];
 
-  win.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+  return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <title>${esc(cfg.singular)} ${esc(doc.number)}</title>
 <style>
   @page { size: A4; margin: 14mm; }
   * { box-sizing: border-box; }
-  body { font-family: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif; color: #111; margin: 0; font-size: 12px; }
+  body { font-family: ${PRINT_FONT_STACK}; color: #111; margin: 0; font-size: 12px; }
   header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid #d9151d; padding-bottom: 12px; margin-bottom: 16px; }
   .brand { font-size: 22px; font-weight: 800; color: #d9151d; direction: ltr; }
   .head-end { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
@@ -114,8 +112,5 @@ ${priced ? '<th>السعر</th><th>الخصم</th><th>الإجمالي</th>' : '
 <section class="totals">${totals.map(([k, v]) => `<div><span>${esc(k)}</span><strong>${esc(v)}</strong></div>`).join('')}</section>
 ${doc.notes ? `<div class="notes">${esc(doc.notes)}</div>` : ''}
 <div class="sign"><span>المستلم</span><span>المسؤول — ${esc(doc.createdBy)}</span></div>
-${PRINT_WHEN_IMAGES_READY_SCRIPT}
-</body></html>`);
-  win.document.close();
-  return true;
+</body></html>`;
 }

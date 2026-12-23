@@ -1,0 +1,131 @@
+<app-modal [open]="open()" [title]="step() === 'done' ? 'تم مسح البيانات' : 'مسح قاعدة البيانات بالكامل'"
+  [titleColorClass]="step() === 'done' ? 'dw-title--ok' : 'dw-title--danger'" size="lg" [closeOnBackdrop]="false"
+  [closeOnEsc]="!running()" [showClose]="!running()" (closed)="close()">
+
+  @switch (step()) {
+  <!-- ── 1. Confirm ── -->
+  @case ('confirm') {
+  <form id="db-wipe-form" class="dw" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div class="dw-warning" role="alert">
+      <app-icon name="alert" [size]="22" />
+      <div>
+        <strong>هذا الإجراء نهائي ولا يمكن التراجع عنه من لوحة التحكم.</strong>
+        <p>يأخذ السيرفر نسخة احتياطية (.bak) تلقائيًا قبل المسح، ويتم المسح كله في عملية واحدة: إما أن يُمسح كل شيء أو لا يُمسح أي شيء. الترقيم يبدأ من 1 من جديد.</p>
+      </div>
+    </div>
+
+    <div class="dw-lists">
+      <section class="dw-list dw-list--wiped">
+        <h3><app-icon name="trash" [size]="14" /> سيتم مسح</h3>
+        <ul>@for (x of wiped; track x) {<li>{{ x }}</li>}</ul>
+      </section>
+      <section class="dw-list dw-list--kept">
+        <h3><app-icon name="shield" [size]="14" /> سيبقى كما هو</h3>
+        <ul>@for (x of kept; track x) {<li>{{ x }}</li>}</ul>
+      </section>
+    </div>
+
+    @if (error(); as e) {<p class="dw-error" role="alert"><app-icon name="alert" [size]="14" /> {{ e }}</p>}
+
+    <label class="ui-field">
+      <span class="ui-label is-required">للتأكيد اكتب: <strong class="dw-sentence">{{ sentence() }}</strong></span>
+      <input class="ui-input" formControlName="confirmation" autocomplete="off" spellcheck="false"
+        [placeholder]="sentence()" [class.is-valid]="sentenceMatches()" (paste)="blockPaste($event)"
+        aria-describedby="db-wipe-sentence-hint" />
+      <span id="db-wipe-sentence-hint" class="ui-hint">
+        @if (sentenceMatches()) {<span class="dw-ok"><app-icon name="check" [size]="12" /> الجملة مطابقة</span>}
+        @else {اكتب الجملة كما هي بالضبط (اللصق غير مسموح).}
+      </span>
+      <app-form-error [control]="form.controls.confirmation" label="جملة التأكيد" />
+    </label>
+
+    <div class="ui-field">
+      <span class="ui-label is-required">كلمة مرور حسابك</span>
+      <app-password-input formControlName="password" autocomplete="current-password" placeholder="كلمة مرور مدير النظام" />
+      <app-form-error [control]="form.controls.password" label="كلمة المرور" />
+    </div>
+  </form>
+  }
+
+  <!-- ── 2. Automatic backup failed ── -->
+  @case ('backup-failed') {
+  <div class="dw">
+    <div class="dw-warning dw-warning--amber" role="alert">
+      <app-icon name="alert" [size]="22" />
+      <div>
+        <strong>تعذّر أخذ النسخة الاحتياطية — لم يُمسح أي شيء.</strong>
+        <p>{{ backupError() || 'السيرفر لم يستطع أخذ نسخة احتياطية من قاعدة البيانات.' }}</p>
+      </div>
+    </div>
+    <p class="dw-lead">
+      يمكنك المتابعة <strong>بدون</strong> النسخة التلقائية فقط إذا كانت لديك نسخة احتياطية حديثة أخذتها بنفسك.
+      بدونها لن يمكن استرجاع أي بيانات بعد المسح.
+    </p>
+    @if (error(); as e) {<p class="dw-error" role="alert"><app-icon name="alert" [size]="14" /> {{ e }}</p>}
+    <label class="dw-check">
+      <input type="checkbox" [formControl]="ownBackup" />
+      <span>أؤكد أنني أخذت نسخة احتياطية من قاعدة البيانات بنفسي، وأريد المسح بدون نسخة تلقائية.</span>
+    </label>
+  </div>
+  }
+
+  <!-- ── 3. Done ── -->
+  @case ('done') {
+  @if (result(); as r) {
+  <div class="dw">
+    <div class="dw-success">
+      <app-icon name="check" [size]="22" />
+      <div>
+        <strong>تم مسح {{ integer(r.rowsDeleted) }} سجل بنجاح.</strong>
+        @if (r.backupFile) {
+        <p>النسخة الاحتياطية على السيرفر: <span class="ui-code ltr dw-file">{{ r.backupFile }}</span></p>
+        } @else {
+        <p>تم المسح بدون نسخة احتياطية تلقائية.</p>
+        }
+      </div>
+    </div>
+
+    @if (resultTables().length) {
+    <section class="dw-tables">
+      <h3>السجلات الممسوحة حسب الجدول</h3>
+      <ul>
+        @for (t of resultTables(); track t.table) {
+        <li><span class="ltr">{{ t.table }}</span><strong>{{ integer(t.rows) }}</strong></li>
+        }
+      </ul>
+      @if (hiddenTables() > 0) {
+      <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" (click)="showAllTables.set(!showAllTables())">
+        {{ showAllTables() ? 'عرض أقل' : 'عرض كل الجداول (+' + hiddenTables() + ')' }}
+      </button>
+      }
+    </section>
+    }
+    <p class="dw-lead">سيتم الآن تحديث لوحة التحكم بالكامل وفتح الصفحة الرئيسية.</p>
+  </div>
+  }
+  }
+  }
+
+  <div modal-footer class="dw-foot">
+    @switch (step()) {
+    @case ('confirm') {
+    <button type="button" class="ui-btn ui-btn--ghost" [disabled]="running()" (click)="close()">إلغاء</button>
+    <button type="submit" form="db-wipe-form" class="ui-btn ui-btn--danger" [class.is-loading]="running()" [disabled]="!canWipe()">
+      <app-icon name="trash" [size]="15" /> مسح نهائي
+    </button>
+    }
+    @case ('backup-failed') {
+    <button type="button" class="ui-btn ui-btn--ghost" [disabled]="running()" (click)="backToForm()">رجوع</button>
+    <button type="button" class="ui-btn ui-btn--danger" [class.is-loading]="running()" [disabled]="!canSkipBackup()"
+      (click)="retryWithoutBackup()">
+      <app-icon name="trash" [size]="15" /> مسح بدون نسخة احتياطية
+    </button>
+    }
+    @case ('done') {
+    <button type="button" class="ui-btn ui-btn--primary" (click)="finish()">
+      <app-icon name="home" [size]="15" /> العودة للرئيسية
+    </button>
+    }
+    }
+  </div>
+</app-modal>

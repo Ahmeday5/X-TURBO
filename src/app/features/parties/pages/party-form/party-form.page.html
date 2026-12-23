@@ -8,6 +8,20 @@
   <a class="ui-btn ui-btn--ghost" routerLink="/customers/list"><app-icon name="list" [size]="16" /> القائمة</a>
 </app-page-header>
 
+@if (isEdit()) {
+<div class="seg pf-tabs" role="tablist" aria-label="أقسام الحساب">
+  @for (t of tabs; track t.key) {
+  <button type="button" class="seg__btn" role="tab" [attr.aria-selected]="activeTab() === t.key"
+    [attr.aria-pressed]="activeTab() === t.key" (click)="setTab(t.key)">
+    <app-icon [name]="t.icon" [size]="15" /> {{ t.label }}
+  </button>
+  }
+</div>
+}
+
+@if (activeTab() === 'activity' && id()) {
+<app-party-activity [partyId]="id()!" />
+} @else {
 <form class="fp" [formGroup]="form" (ngSubmit)="submit('save')" [class.is-loading]="loadingParty()" novalidate>
   <div class="fp__main">
     <!-- Kind -->
@@ -203,3 +217,4 @@
     </button>
   </footer>
 </form>
+}

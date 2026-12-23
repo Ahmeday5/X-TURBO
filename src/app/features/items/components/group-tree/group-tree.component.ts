@@ -1,5 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { AuthService } from '../../../../core/auth/services/auth.service';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { matchesAll, tokenize } from '../../../../shared/utils/arabic-search.util';
 import { flattenGroups, isMisplacedRoot, ItemGroupNode } from '../../models/item-group.model';
@@ -32,6 +33,8 @@ export class GroupTreeComponent {
   readonly makeSub = output<ItemGroupNode>();
 
   protected readonly misplaced = isMisplacedRoot;
+  /** A group's items come from the catalogue API, which is Admin only. */
+  protected readonly isAdmin = inject(AuthService).isAdmin;
 
   private readonly expanded = signal<ReadonlySet<string>>(new Set());
 

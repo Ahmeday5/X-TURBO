@@ -187,3 +187,16 @@
     margin-inline-start: auto;
   }
 }
+
+/* Non-admins: a final group's item list is not available (catalogue is Admin only). */
+.gt-items-locked {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 10px;
+  padding: 8px 12px;
+  border: 1px dashed var(--brd2);
+  border-radius: 8px;
+  font-size: 12px;
+  color: var(--txt3);
+}

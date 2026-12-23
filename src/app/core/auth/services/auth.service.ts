@@ -29,6 +29,7 @@ import {
 } from '../models/auth.model';
 import { ApiError } from '../../models/api-response.model';
 import { LOGIN_ROUTE } from '../auth.config';
+import { ROLES } from '../roles';
 import {
   withInlineHandling,
   withSkipAuth,
@@ -114,6 +115,12 @@ export class AuthService {
   private readonly currentUserSignal = signal<User | null>(this.loadStoredUser());
   readonly currentUser = this.currentUserSignal.asReadonly();
   readonly isAuthenticated = computed(() => !!this.currentUserSignal());
+  /**
+   * The signed-in user holds the `Admin` role. Admin-only areas (items
+   * catalogue, audit log, database wipe) are enforced by the API (403); this
+   * only decides what the UI offers.
+   */
+  readonly isAdmin = computed(() => this.currentUserSignal()?.role === ROLES.admin);
 
   /**
    * Set of permissions the current user holds. Kept as a derived signal so

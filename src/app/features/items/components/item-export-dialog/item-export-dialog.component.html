@@ -1,0 +1,72 @@
+<app-modal [open]="open()" title="تصدير الأصناف (Excel)" size="md" [closeOnBackdrop]="!busy()" [closeOnEsc]="!busy()"
+  [showClose]="!busy()" (closed)="close()">
+  <div class="ied">
+    <p class="ied-lead">
+      ملف Excel فيه كل بيانات الصنف في ورقة «{{ itemsSheet }}»، وورقة «{{ groupsSheet }}»، بنفس الترتيب الذي يقبله
+      <strong>استيراد أصناف</strong> — عدّل الملف وارفعه مرة أخرى.
+      @if (filtered()) {<span class="ied-filtered"><app-icon name="sliders" [size]="12" /> يتبع البحث والفلاتر الحالية.</span>}
+    </p>
+
+    <div class="ied-scopes" role="radiogroup" aria-label="ما الذي يتم تصديره">
+      <label class="ied-scope" [class.is-active]="scope() === 'page'">
+        <input type="radio" name="ied-scope" [checked]="scope() === 'page'" [disabled]="busy()" (change)="scope.set('page')" />
+        <div>
+          <strong>هذه الصفحة فقط</strong>
+          <small>صفحة {{ integer(query().pageIndex) }} — {{ integer(pageItems()) }} صنف</small>
+        </div>
+      </label>
+
+      <label class="ied-scope" [class.is-active]="scope() === 'all'">
+        <input type="radio" name="ied-scope" [checked]="scope() === 'all'" [disabled]="busy()" (change)="scope.set('all')" />
+        <div>
+          <strong>كل الصفحات</strong>
+          <small>{{ integer(count()) }} صنف في {{ integer(totalPages()) }} صفحة
+            @if (count() > maxRows) {— أول {{ integer(maxRows) }} صنف فقط في الملف الواحد}</small>
+        </div>
+      </label>
+
+      <label class="ied-scope" [class.is-active]="scope() === 'range'">
+        <input type="radio" name="ied-scope" [checked]="scope() === 'range'" [disabled]="busy()" (change)="scope.set('range')" />
+        <div class="ied-scope__body">
+          <strong>صفحات محددة</strong>
+          <small>{{ integer(query().pageSize) }} صنف في الصفحة</small>
+          @if (scope() === 'range') {
+          <div class="ied-range">
+            <span>من صفحة</span>
+            <input class="ui-input ltr" type="number" min="1" [max]="totalPages()" step="1" [value]="from()" [disabled]="busy()"
+              aria-label="من صفحة" (input)="setNumber('from', $any($event.target).value)" />
+            <span>إلى صفحة</span>
+            <input class="ui-input ltr" type="number" min="1" [max]="totalPages()" step="1" [value]="to()" [disabled]="busy()"
+              aria-label="إلى صفحة" (input)="setNumber('to', $any($event.target).value)" />
+            <span class="ied-range__of">من {{ integer(totalPages()) }}</span>
+          </div>
+          @if (rangeError(); as e) {<p class="ied-error" role="alert">{{ e }}</p>}
+          }
+        </div>
+      </label>
+    </div>
+
+    @if (error(); as e) {<p class="ied-error ied-error--box" role="alert"><app-icon name="alert" [size]="14" /> {{ e }}</p>}
+
+    <div class="ied-sku">
+      <div>
+        <strong>شيت تغيير الأكواد</strong>
+        <small>من السيرفر: كل القطع وعمود أصفر «الكود الجديد» — اكتب فيه فقط ولا تغيّر «كود السيستم».</small>
+      </div>
+      <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" [class.is-loading]="downloadingSkuSheet()"
+        [disabled]="downloadingSkuSheet() || busy()" (click)="downloadSkuSheet()">
+        <app-icon name="file-lines" [size]="14" /> تنزيل
+      </button>
+    </div>
+  </div>
+
+  <div modal-footer class="ied-foot">
+    @if (phase(); as p) {
+    <span class="ied-phase" aria-live="polite">{{ p === 'loading' ? 'جارٍ تحميل الأصناف والمجموعات…' : 'جارٍ تجهيز ملف Excel…' }}</span>
+    }
+    <button type="button" class="ui-btn ui-btn--ghost" [disabled]="busy()" (click)="close()">إلغاء</button>
+    <button type="button" class="ui-btn ui-btn--primary" [class.is-loading]="busy()" [disabled]="!canExport()" (click)="export()">
+      <app-icon name="file-lines" [size]="15" /> تصدير {{ estimate() ? '(' + integer(estimate()) + ' صنف)' : '' }}
+    </button>
+  </div>
+</app-modal>

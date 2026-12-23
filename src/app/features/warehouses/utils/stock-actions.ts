@@ -9,6 +9,11 @@ export const STOCK_ACTIONS: readonly RowAction<StockAction>[] = [
   { key: 'labels', label: 'طباعة ملصق باركود', icon: 'barcode' },
 ];
 
+/** The item card (`card`) is part of the catalogue, which is Admin only. */
+export function stockActionsFor(isAdmin: boolean): readonly RowAction<StockAction>[] {
+  return isAdmin ? STOCK_ACTIONS : STOCK_ACTIONS.filter((a) => a.key !== 'card');
+}
+
 /** Where each shortcut goes for an item. */
 export function stockActionTarget(action: StockAction, itemId: string): { route: string; params: Record<string, string> } {
   switch (action) {

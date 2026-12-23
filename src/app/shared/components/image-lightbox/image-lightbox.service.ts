@@ -6,7 +6,7 @@ export interface LightboxImage {
   src: string;
   /** Accessible name of the image (also the dialog's label). */
   alt: string;
-  /** Optional line under the image, e.g. "IT-0012 · فلتر زيت". */
+  /** Optional line under the image, e.g. "00012 · فلتر زيت". */
   caption?: string;
 }
 

@@ -1,7 +1,7 @@
 import { environment } from '../../../../environments/environment';
 import { barcodeSvg } from '../../../shared/barcode/code128';
 import { formatDateTime, formatInteger, formatMoney } from '../../../shared/utils/format.util';
-import { escapeHtml as esc } from '../../../shared/utils/print-window.util';
+import { escapeHtml as esc, PRINT_FONT_STACK } from '../../../shared/utils/print.util';
 import { toLocalMobile } from '../../../shared/utils/phone.util';
 import { CHANNEL_LABEL, Order, ORDER_STATUS_VIEW, PAYMENT_METHOD_LABEL, PAYMENT_STATUS_VIEW } from '../models/order.model';
 
@@ -86,7 +86,7 @@ export function ordersPrintHtml(orders: readonly Order[]): string {
 <style>
   @page { size: A4; margin: 12mm; }
   * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  body { font-family: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif; color: #111; margin: 0; font-size: 12px; }
+  body { font-family: ${PRINT_FONT_STACK}; color: #111; margin: 0; font-size: 12px; }
   .order { break-after: page; page-break-after: always; }
   .order:last-child { break-after: auto; page-break-after: auto; }
   header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid #d9151d; padding-bottom: 10px; margin-bottom: 14px; }
@@ -120,6 +120,5 @@ export function ordersPrintHtml(orders: readonly Order[]): string {
   .sign span { border-top: 1px solid #999; padding-top: 6px; min-width: 170px; text-align: center; }
 </style></head><body>
 ${orders.map(orderPage).join('\n')}
-<script>window.onload = () => { window.focus(); window.print(); };</script>
 </body></html>`;
 }

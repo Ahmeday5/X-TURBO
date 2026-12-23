@@ -2,7 +2,6 @@ import { inject, Injectable } from '@angular/core';
 import { forkJoin } from 'rxjs';
 import { ToastService } from '../../../core/services/toast.service';
 import { formatInteger } from '../../../shared/utils/format.util';
-import { openPrintWindow, POPUP_BLOCKED_MESSAGE } from '../../../shared/utils/print-window.util';
 import { DocumentsService } from '../../documents/services/documents.service';
 import { StockService } from '../../warehouses/services/stock.service';
 import { LabelJobRow, MAX_COPIES, MAX_LABELS_PER_JOB, templateById } from '../models/barcode-label.model';
@@ -21,26 +20,20 @@ export class LabelPrintService {
   private readonly toast = inject(ToastService);
 
   /** Prints the given rows now. Returns false when nothing was printed (and says why). */
-  printItems(rows: readonly LabelJobRow[], target?: Window | null): boolean {
+  printItems(rows: readonly LabelJobRow[]): boolean {
     const total = rows.reduce((sum, r) => sum + r.copies, 0);
     if (!total) {
-      target?.close();
       this.toast.warning('لا توجد أصناف لطباعة ملصقاتها');
       return false;
     }
     if (total > MAX_LABELS_PER_JOB) {
-      target?.close();
       this.toast.error(
         `عدد الملصقات ${formatInteger(total)} أكبر من الحد (${formatInteger(MAX_LABELS_PER_JOB)}) في المرة الواحدة — اطبعها من صفحة الملصقات على دفعات`,
       );
       return false;
     }
     const settings = loadLabelSettings();
-    if (!printLabels(rows, templateById(settings.templateId), settings.fields, target)) {
-      this.toast.error(POPUP_BLOCKED_MESSAGE);
-      return false;
-    }
-    return true;
+    return printLabels(rows, templateById(settings.templateId), settings.fields);
   }
 
   /**
@@ -49,11 +42,6 @@ export class LabelPrintService {
    * lines of items no longer active are skipped and reported.
    */
   printDocument(docId: string): void {
-    const win = openPrintWindow('ملصقات باركود');
-    if (!win) {
-      this.toast.error(POPUP_BLOCKED_MESSAGE);
-      return;
-    }
     forkJoin({ doc: this.documents.get(docId), catalogue: this.stock.itemLookup() }).subscribe({
       next: ({ doc, catalogue }) => {
         const byId = new Map(catalogue.map((i) => [i.id, i]));
@@ -63,11 +51,11 @@ export class LabelPrintService {
           if (item) rows.push({ item, copies: Math.min(MAX_COPIES, Math.max(1, Math.round(line.qty))) });
         }
         const skipped = doc.lines.length - rows.length;
-        if (this.printItems(rows, win) && skipped) {
+        if (this.printItems(rows) && skipped) {
           this.toast.info(`تم تخطي ${formatInteger(skipped)} صنف موقوف في ${doc.number}`);
         }
       },
-      error: () => win.close(),
+      // A failed request is already reported by the error interceptor.
     });
   }
 }

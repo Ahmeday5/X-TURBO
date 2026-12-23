@@ -93,6 +93,11 @@ export const API_ENDPOINTS = {
   },
 
   // ───────────────────────────── Inventory ────────────────────────────
+  /**
+   * Items catalogue. Everything here except `lookup` and `find` is **Admin
+   * only** (403 for any other role) — list, details, create / edit, prices,
+   * import, store, fitments, images, reviews and the SKU sheet.
+   */
   items: {
     list: 'items',
     /**
@@ -101,6 +106,15 @@ export const API_ENDPOINTS = {
      * Allowed for Items.View | Inventory.View | Invoices.View | Pos.Access.
      */
     lookup: 'items/lookup',
+    /**
+     * Single-item finder for every dashboard user: `?search=` matches code
+     * (legacy `IT-00012` too), barcode or SKU exactly, else the name. Returns
+     * `{ matches, item }` — `item` is `null` unless exactly one item matched.
+     * No purchase price on purpose.
+     */
+    find: 'items/find',
+    /** Excel (`.xlsx`) of every item with a yellow «الكود الجديد» column to fill in — a file download. */
+    skuSheet: 'items/sku-sheet',
     /**
      * POST `{ percent, sale, purchase, pos, groupId?, activeOnly? }` — raises /
      * lowers prices in bulk. `percent` > 0 up, < 0 down. Returns `{ matched, updated }`.
@@ -217,6 +231,12 @@ export const API_ENDPOINTS = {
     byId: (id: string) => `parties/${seg(id)}`,
     statement: (id: string) => `parties/${seg(id)}/statement`,
     statementDetailed: (id: string) => `parties/${seg(id)}/statement/detailed`,
+    /**
+     * Paged audit trail of one account, newest first (`?pageIndex=&pageSize=`):
+     * created / updated / deleted, plus every invoice, voucher and payment for
+     * it. Customers.View.
+     */
+    activity: (id: string) => `parties/${seg(id)}/activity`,
   },
 
   /** Journal, receipt and payment vouchers. */
@@ -293,6 +313,27 @@ export const API_ENDPOINTS = {
   settings: {
     /** Company + numbering settings — readable by every signed-in staff member. */
     root: 'settings',
+  },
+
+  /**
+   * System-wide audit trail (Admin only, 403 otherwise). Paged, newest first.
+   * `?pageIndex=&pageSize=&search=&entity=&operation=&userId=&from=&to=` —
+   * `operation`: create | update | delete · `from` / `to`: yyyy-MM-dd ·
+   * `search` matches the summary and the user name.
+   */
+  auditLogs: {
+    list: 'audit-logs',
+  },
+
+  /** Destructive maintenance (Admin only). */
+  adminDatabase: {
+    /**
+     * GET → `{ confirmationText }` (the exact sentence to type).
+     * POST `{ confirmation, password, skipBackup }` → `{ backupFile, rowsDeleted, tables, keptTables }`.
+     * One transaction, after an automatic `.bak` backup. 422 `WIPE_CONFIRMATION` /
+     * `WRONG_PASSWORD`, 409 `BACKUP_FAILED` (nothing deleted), 403 not Admin.
+     */
+    wipe: 'admin/database/wipe',
   },
 
   deliveryZones: {

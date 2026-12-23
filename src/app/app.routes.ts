@@ -8,6 +8,7 @@ import { LoadComponent, PageRegistry } from './core/models/page-registry.model';
 import { ACCOUNTS_PAGES } from './features/accounts/accounts.pages';
 import { ADMIN_PAGES } from './features/admin/admin.pages';
 import { APP_CUSTOMERS_PAGES } from './features/app-customers/app-customers.pages';
+import { AUDIT_LOGS_PAGES } from './features/audit-logs/audit-logs.pages';
 import { CARS_PAGES } from './features/cars/cars.pages';
 import { DELIVERY_ZONES_PAGES } from './features/delivery-zones/delivery-zones.pages';
 import { DRIVERS_PAGES } from './features/drivers/drivers.pages';
@@ -37,6 +38,7 @@ const BUILT_PAGES: PageRegistry = {
   '/items/groups':() => import('./features/items/pages/item-groups/item-groups.page').then((m) => m.ItemGroupsPage),
   '/items/directory': () =>
     import('./features/items/pages/items-directory/items-directory.page').then((m) => m.ItemsDirectoryPage),
+  '/items/find': () => import('./features/items/pages/item-finder/item-finder.page').then((m) => m.ItemFinderPage),
   ...WAREHOUSES_PAGES,
   ...DOCUMENTS_PAGES,
   ...POS_PAGES,
@@ -51,6 +53,7 @@ const BUILT_PAGES: PageRegistry = {
   ...PART_REQUESTS_PAGES,
   ...NOTIFICATIONS_PAGES,
   ...APP_CUSTOMERS_PAGES,
+  ...AUDIT_LOGS_PAGES,
 };
 
 const modulePage: LoadComponent = () =>

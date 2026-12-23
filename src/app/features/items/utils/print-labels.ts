@@ -1,10 +1,8 @@
 import { environment } from '../../../../environments/environment';
 import { barcodeSvg } from '../../../shared/barcode/code128';
 import { formatMoney } from '../../../shared/utils/format.util';
+import { escapeHtml as esc, PRINT_FONT_STACK, printHtml } from '../../../shared/utils/print.util';
 import { LabelFields, LabelItem, LabelJobRow, labelPrice, LabelTemplate, labelValue } from '../models/barcode-label.model';
-
-const esc = (value: unknown): string =>
-  String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
 /** Markup of one label (shared by the on-screen preview and the print window). */
 export function labelHtml(row: { item: LabelItem }, fields: LabelFields): string {
@@ -34,7 +32,7 @@ export function labelCss(t: LabelTemplate): string {
   return `
   .l { box-sizing: border-box; width: ${t.width}mm; height: ${t.height}mm; padding: 1.2mm 1.6mm; overflow: hidden;
        display: flex; flex-direction: column; justify-content: center; gap: 0.4mm; background: #fff; color: #000;
-       font-family: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif; direction: rtl; text-align: center; }
+       font-family: ${PRINT_FONT_STACK}; direction: rtl; text-align: center; }
   .l-company { font-size: ${fs(0.075)}; font-weight: 700; direction: ltr; }
   .l-name { font-size: ${fs(0.1)}; font-weight: 700; line-height: 1.15; max-height: 2.3em; overflow: hidden;
             display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
@@ -50,23 +48,13 @@ export function labelCss(t: LabelTemplate): string {
 }
 
 /**
- * Prints the queue in its own window, sized exactly for the label stock:
+ * The print document for the queue, sized exactly for the label stock:
  * roll → one page per label (the printer driver's paper = the label);
- * sheet → A4 grid with the sheet's margins.
+ * sheet → A4 grid with the sheet's margins. `null` when there is nothing to print.
  */
-export function printLabels(
-  rows: readonly LabelJobRow[],
-  template: LabelTemplate,
-  fields: LabelFields,
-  /** A window opened earlier, synchronously in the click (an async load in between would get a new one blocked). */
-  target?: Window | null,
-): boolean {
+export function labelsPrintHtml(rows: readonly LabelJobRow[], template: LabelTemplate, fields: LabelFields): string | null {
   const labels = rows.flatMap((row) => Array.from({ length: row.copies }, () => labelHtml(row, fields)));
-  if (!labels.length) return false;
-
-  const win = target ?? window.open('', '_blank', 'width=900,height=900');
-  if (!win) return false;
-  win.document.open();
+  if (!labels.length) return null;
 
   const page =
     template.stock === 'roll'
@@ -79,18 +67,22 @@ export function printLabels(
                  grid-auto-rows: ${template.height}mm; column-gap: ${template.gapX}mm; row-gap: ${template.gapY}mm; }
          .l:nth-child(${(template.columns ?? 1) * (template.rows ?? 1)}n) { break-after: page; }`;
 
-  win.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+  return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <title>ملصقات باركود — ${labels.length}</title>
 <style>
   * { margin: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   html, body { background: #fff; }
   ${labelCss(template)}
   ${page}
-  @media screen { body { background: #e9e9e9; padding: 10mm; } .page { gap: 3mm; } .l { margin: 0 auto 3mm; outline: 1px dashed #aaa; } }
 </style></head><body>
 <main class="page">${labels.join('')}</main>
-<script>window.onload = () => { window.focus(); window.print(); };</script>
-</body></html>`);
-  win.document.close();
+</body></html>`;
+}
+
+/** Prints the queue (see `labelsPrintHtml`). Returns `false` when there was nothing to print. */
+export function printLabels(rows: readonly LabelJobRow[], template: LabelTemplate, fields: LabelFields): boolean {
+  const html = labelsPrintHtml(rows, template, fields);
+  if (!html) return false;
+  void printHtml(html);
   return true;
 }

@@ -23,7 +23,7 @@ import { UrlListState } from '../../../../shared/list/url-list-state';
 import { downloadCsv } from '../../../../shared/utils/csv.util';
 import { formatDayMonth, formatInteger, formatMoney, formatMoneyCompact } from '../../../../shared/utils/format.util';
 import { pluralAr } from '../../../../shared/utils/plural.util';
-import { PrintStylesComponent } from '../../../parties/components/print-styles/print-styles.component';
+import { printCurrentPage } from '../../../../shared/utils/print.util';
 import { VoucherDrawerComponent } from '../../components/voucher-drawer/voucher-drawer.component';
 import { VoucherEditorComponent } from '../../components/voucher-editor/voucher-editor.component';
 import { VoucherPrintComponent } from '../../components/voucher-print/voucher-print.component';
@@ -70,7 +70,6 @@ const FILTERS = ['status', 'from', 'to', 'method', 'cashAccountId', 'partyId', '
     ListToolbarComponent,
     PageHeaderComponent,
     PaginationComponent,
-    PrintStylesComponent,
     RowMenuComponent,
     RowTemplateDirective,
     StatusPillComponent,
@@ -248,7 +247,7 @@ export class VouchersPage {
 
   protected print(v: Voucher): void {
     this.printing.set(v);
-    setTimeout(() => window.print());
+    void printCurrentPage();
   }
 
   /** Several params in one navigation (separate calls would overwrite each other). */

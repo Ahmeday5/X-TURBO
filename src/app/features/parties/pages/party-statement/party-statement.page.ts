@@ -16,7 +16,7 @@ import { UrlListState } from '../../../../shared/list/url-list-state';
 import { downloadCsv } from '../../../../shared/utils/csv.util';
 import { formatDateTime, formatDayMonth, formatInteger, formatMoney } from '../../../../shared/utils/format.util';
 import { pluralAr } from '../../../../shared/utils/plural.util';
-import { PrintStylesComponent } from '../../components/print-styles/print-styles.component';
+import { printCurrentPage } from '../../../../shared/utils/print.util';
 import {
   BALANCE_SIDE_LABEL,
   balanceSide,
@@ -54,7 +54,6 @@ interface StatementQuery {
     DateRangeComponent,
     IconComponent,
     PageHeaderComponent,
-    PrintStylesComponent,
     SearchableSelectComponent,
     StatusPillComponent,
   ],
@@ -161,7 +160,7 @@ export class PartyStatementPage {
 
   protected print(): void {
     if (this.detailed() && !this.allExpanded()) this.expanded.set(new Set(this.withLines()));
-    setTimeout(() => window.print());
+    void printCurrentPage();
   }
 
   protected export(): void {

@@ -2,7 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output } f
 import { RouterLink } from '@angular/router';
 import { DrawerComponent } from '../../../../shared/components/drawer/drawer.component';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
-import { STOCK_ACTIONS, stockActionTarget } from '../../utils/stock-actions';
+import { stockActionsFor, stockActionTarget } from '../../utils/stock-actions';
+import { AuthService } from '../../../../core/auth/services/auth.service';
 import { createQueryResource } from '../../../../shared/list/query-resource';
 import { formatDayMonth, formatInteger, formatMoney } from '../../../../shared/utils/format.util';
 import { STOCK_LEVEL_LABEL } from '../../../items/models/item.model';
@@ -135,7 +136,7 @@ import { StockService } from '../../services/stock.service';
   ],
 })
 export class ItemStockDrawerComponent {
-  protected readonly actions = STOCK_ACTIONS;
+  protected readonly actions = stockActionsFor(inject(AuthService).isAdmin());
   protected readonly target = stockActionTarget;
   private readonly stock = inject(StockService);
 

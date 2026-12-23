@@ -32,6 +32,7 @@ import {
   toPartyPayload,
 } from '../../models/party.model';
 import { ApiError } from '../../../../core/models/api-response.model';
+import { AuthService } from '../../../../core/auth/services/auth.service';
 import { hasErrorCode } from '../../../../core/http/api-error-codes';
 import { PartiesService } from '../../services/parties.service';
 import { balanceTone, formatBalance } from '../../utils/party-display.util';
@@ -68,6 +69,10 @@ export class PartyListPage {
   private readonly dialog = inject(DialogService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
+
+  /** Admins also see deleted accounts (audit log) — the API returns 403 to anyone else. */
+  protected readonly isAdmin = inject(AuthService).isAdmin;
+  protected readonly deletedPartiesQuery = { entity: 'parties', operation: 'delete' };
 
   readonly navId = input.required<string>();
 
@@ -166,6 +171,11 @@ export class PartyListPage {
     this.router.navigate(['/customers/card'], { queryParams: { id: p.id } });
   }
 
+  /** The account's activity log tab (edits, invoices, vouchers, payments). */
+  protected activity(p: Pick<Party, 'id'>): void {
+    this.router.navigate(['/customers/card'], { queryParams: { id: p.id, tab: 'activity' } });
+  }
+
   protected statement(p: Party): void {
     this.router.navigate(['/customers/statement'], { queryParams: { partyId: p.id } });
   }
@@ -185,7 +195,9 @@ export class PartyListPage {
     if (!confirmed) return;
     this.parties.delete(p.id).subscribe({
       next: () => {
-        this.toast.success('تم حذف الحساب');
+        this.toast.success(
+          this.isAdmin() ? `تم حذف «${p.name}» — يبقى مسجّلًا بكوده واسمه في سجل النشاط` : `تم حذف «${p.name}»`,
+        );
         this.refresh();
       },
       error: (err: ApiError) => {
@@ -195,11 +207,24 @@ export class PartyListPage {
     });
   }
 
-  /** A party with movements can't be deleted — deactivating keeps its statement intact. */
+  /**
+   * A party with movements (invoices, vouchers, payments) can't be deleted —
+   * deactivating keeps its statement intact. Already inactive: point at the
+   * statement, which lists the movements that block the delete (the activity
+   * log may be empty for movements older than the audit trail).
+   */
   private async offerDeactivate(p: Party, serverMessage: string): Promise<void> {
     const reason = serverMessage || `«${p.name}» عليه حركات ولا يمكن حذفه.`;
     if (!p.isActive) {
-      this.toast.error(`${reason} الحساب موقوف بالفعل.`);
+      const open = await this.dialog.confirm({
+        title: 'لا يمكن حذف الحساب',
+        message: `${reason}
+الحساب موقوف بالفعل ولن يظهر في المستندات الجديدة. الحركات التي تمنع حذفه (الفواتير والسندات والمدفوعات) موجودة في كشف حسابه.`,
+        confirmText: 'فتح كشف الحساب',
+        cancelText: 'إغلاق',
+        type: 'info',
+      });
+      if (open) this.statement(p);
       return;
     }
     const deactivate = await this.dialog.confirm({

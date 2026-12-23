@@ -88,7 +88,7 @@
               </td>
               <td>
                 <span class="bl__value ltr" [class.is-fallback]="!r.item.barcode">{{ value(r.item) }}</span>
-                @if (!r.item.barcode) {
+                @if (!r.item.barcode && isAdmin()) {
                 <a class="bl__link" [routerLink]="'/items/define'" [queryParams]="{ id: r.item.id }">توليد باركود</a>
                 }
               </td>

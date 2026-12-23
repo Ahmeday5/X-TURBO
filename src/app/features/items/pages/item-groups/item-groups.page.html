@@ -15,7 +15,7 @@
 </ng-template>
 
 <ng-template #countCell let-g>
-  <button type="button" class="ig-count" (click)="openItems(g)" [attr.aria-label]="'عرض أصناف ' + g.name">
+  <button type="button" class="ig-count" (click)="openItems(g)" [disabled]="!isAdmin()" [attr.aria-label]="'عرض أصناف ' + g.name">
     {{ g.itemsCount }} <app-icon name="arrow-right" [size]="12" />
   </button>
 </ng-template>
@@ -58,7 +58,7 @@
       @if (g.parentName) {<span class="ig-card__parent">ضمن {{ g.parentName }}</span>}
       <p class="ig-card__desc">{{ g.description || 'بدون وصف' }}</p>
     </div>
-    <button type="button" class="ig-card__count" (click)="openItems(g)">
+    <button type="button" class="ig-card__count" (click)="openItems(g)" [disabled]="!isAdmin()">
       <strong>{{ g.itemsCount }}</strong> صنف
       <app-icon name="arrow-right" [size]="13" />
     </button>
@@ -179,9 +179,11 @@
   @if (viewed.value(); as g) {
   <!-- One root node per @if so both buttons reach the actions slot. -->
   <ng-container ngProjectAs="[drawer-actions]">
+    @if (isAdmin()) {
     <button type="button" class="ui-btn ui-btn--ghost" (click)="viewId.set(null); openItems(g)">
       <app-icon name="table" [size]="15" /> أصناف المجموعة
     </button>
+    }
     <button type="button" class="ui-btn ui-btn--primary" (click)="viewId.set(null); editing.set(g)">
       <app-icon name="edit" [size]="15" /> تعديل
     </button>

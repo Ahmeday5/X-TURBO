@@ -54,7 +54,7 @@ const ITEM_TABS: readonly { key: ItemTab; label: string; icon: IconName }[] = [
 const TAB_OF_PART: Record<DraftPart, ItemTab> = { images: 'images', store: 'store', fitments: 'fitments' };
 
 /**
- * "تم حفظ الصنف IT-0012، لكن فشل رفع صورة: {server message} — …". Image
+ * "تم حفظ الصنف 00012، لكن فشل رفع صورة: {server message} — …". Image
  * failures quote the server's message (ready Arabic); other parts are named.
  */
 function createdWithFailuresMessage(item: Item, result: DraftCommitResult): string {

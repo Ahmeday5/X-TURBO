@@ -1,5 +1,9 @@
 import { flattenNav, NavLeaf, NavSection } from '../models/nav.model';
 import { PERMISSIONS as P } from '../auth/permissions';
+import { ROLES } from '../auth/roles';
+
+/** Admin-only pages: the API answers 403 to every other role. */
+const ADMIN_ONLY = [ROLES.admin] as const;
 
 /**
  * Sidebar navigation: sections → (groups →) pages, ordered by daily workflow
@@ -175,6 +179,15 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     label: 'المخزون',
     items: [
       {
+        // Ungated on purpose: every staff member may look up one item (`GET /items/find`).
+        id: 'items.find',
+        label: 'بحث عن صنف',
+        route: '/items/find',
+        icon: 'search',
+        description: 'ابحث بالكود أو الباركود أو الـ SKU أو الاسم — نتيجة واحدة بالسعر والرصيد في كل مخزن',
+        keywords: ['صنف', 'كود', 'باركود', 'sku', 'سعر', 'رصيد', 'قطعة', 'استعلام'],
+      },
+      {
         id: 'erp-items',
         label: 'الأصناف',
         icon: 'box',
@@ -186,6 +199,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
             label: 'تعريف صنف',
             route: '/items/define',
             icon: 'file-plus',
+            roles: ADMIN_ONLY,
             description: 'إضافة صنف جديد بوحداته وأسعاره',
             keywords: ['منتج', 'قطع غيار'],
           },
@@ -202,6 +216,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
             label: 'دليل الأصناف',
             route: '/items/directory',
             icon: 'table',
+            roles: ADMIN_ONLY,
             description: 'كل الأصناف مع الأسعار والأرصدة',
             keywords: ['منتجات', 'قطع غيار'],
           },
@@ -431,6 +446,15 @@ export const NAV_SECTIONS: readonly NavSection[] = [
         icon: 'users',
         permissions: [P.users],
         keywords: ['أدوار'],
+      },
+      {
+        id: 'audit-logs',
+        label: 'سجل النشاط',
+        route: '/audit-logs',
+        icon: 'clock',
+        roles: ADMIN_ONLY,
+        description: 'كل إضافة وتعديل وحذف في النظام: من قام بها ومتى — ومنها العملاء والموردون المحذوفون',
+        keywords: ['نشاط', 'حركات', 'تدقيق', 'audit', 'log', 'محذوف', 'حذف', 'تعديل'],
       },
       {
         id: 'settings',

@@ -201,3 +201,28 @@
     </button>
   </footer>
 </form>
+
+<!-- Danger zone — Admin only (the API answers 403 to any other role). -->
+@if (isAdmin()) {
+<section class="st-danger" aria-labelledby="st-danger-title">
+  <header class="st-danger__head">
+    <span class="st-danger__icon"><app-icon name="alert" [size]="18" /></span>
+    <div>
+      <h2 id="st-danger-title">منطقة الخطر</h2>
+      <p>إجراءات نهائية تؤثر على النظام كله — متاحة لمدير النظام فقط.</p>
+    </div>
+  </header>
+  <div class="st-danger__row">
+    <div>
+      <strong>مسح قاعدة البيانات بالكامل</strong>
+      <p>يمسح الأصناف والعملاء والفواتير والمخزون والطلبات وكل الحركات، ويُبقي المستخدمين والإعدادات وشجرة الحسابات.
+        يأخذ السيرفر نسخة احتياطية تلقائيًا قبل المسح.</p>
+    </div>
+    <button type="button" class="ui-btn ui-btn--danger st-danger__btn" (click)="wipeOpen.set(true)">
+      <app-icon name="trash" [size]="16" /> مسح قاعدة البيانات
+    </button>
+  </div>
+</section>
+
+<app-database-wipe-dialog [open]="wipeOpen()" (closed)="wipeOpen.set(false)" />
+}

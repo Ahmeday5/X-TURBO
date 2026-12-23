@@ -1,0 +1,58 @@
+@if (initialLoading()) {
+<div class="at at--skeleton" aria-busy="true" aria-label="جارٍ تحميل الحركات">
+  @for (s of skeletons; track s) {
+  <div class="at__item">
+    <span class="at__dot skeleton"></span>
+    <div class="at__body">
+      <span class="skeleton at__sk at__sk--head"></span>
+      <span class="skeleton at__sk at__sk--line"></span>
+    </div>
+  </div>
+  }
+</div>
+} @else if (error() && !entries().length) {
+<div class="panel-empty" style="--tone: var(--re)" role="alert">
+  <span class="panel-empty__icon"><app-icon name="alert" [size]="20" /></span>
+  <strong>تعذّر تحميل الحركات</strong>
+  <p>{{ error() }}</p>
+  <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" (click)="retry.emit()">
+    <app-icon name="refresh" [size]="14" /> إعادة المحاولة
+  </button>
+</div>
+} @else if (!entries().length) {
+<div class="panel-empty">
+  <span class="panel-empty__icon"><app-icon name="clock" [size]="20" /></span>
+  <strong>{{ emptyTitle() }}</strong>
+  <p>{{ emptyText() }}</p>
+  <ng-content select="[empty-actions]" />
+</div>
+} @else {
+<ol class="at" [class.is-refreshing]="loading()" aria-label="سجل الحركات">
+  @for (day of days(); track day.key) {
+  <li class="at__day"><span>{{ day.label }}</span></li>
+  @for (r of day.rows; track r.entry.id) {
+  <li class="at__item" [style.--tone]="r.view.color">
+    <span class="at__dot" aria-hidden="true"><app-icon [name]="r.icon" [size]="13" /></span>
+    <div class="at__body">
+      <div class="at__head">
+        <app-status-pill [view]="r.view" />
+        @if (showEntity()) {<span class="at__entity">{{ r.entity }}</span>}
+        <time class="at__time" [attr.datetime]="r.entry.at" [title]="r.dateTime">{{ r.time }}</time>
+      </div>
+      <p class="at__text">{{ r.text }}</p>
+      <div class="at__meta">
+        <span><app-icon name="user" [size]="12" /> {{ r.entry.userName || 'النظام' }}</span>
+        <span class="at__date">{{ r.dateTime }}</span>
+      </div>
+      @if (r.payload) {
+      <details class="at__payload">
+        <summary>البيانات المرسلة</summary>
+        <pre class="ltr">{{ r.payload }}</pre>
+      </details>
+      }
+    </div>
+  </li>
+  }
+  }
+</ol>
+}

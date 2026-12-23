@@ -542,13 +542,14 @@ export class PosTerminalPage {
           this.clearCart();
           this.items.reload();
           if (customer) this.refreshCustomers$.next();
-          if (s?.autoPrint) afterNextRender(() => this.receiptView()?.print(), { injector: this.injector });
+          // Auto-print (POS settings): once the receipt is rendered. No click needed — the print engine uses an iframe.
+          if (s?.autoPrint) afterNextRender(() => void this.receiptView()?.print(), { injector: this.injector });
         },
       });
   }
 
   protected printReceipt(): void {
-    this.receiptView()?.print();
+    void this.receiptView()?.print();
   }
 
   protected closeReceipt(): void {

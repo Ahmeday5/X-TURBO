@@ -39,6 +39,10 @@
     (click)="statement(p)">
     <app-icon name="file-lines" [size]="16" />
   </button>
+  <button type="button" class="ui-icon-btn" title="سجل الحركات" [attr.aria-label]="'سجل حركات ' + p.name"
+    (click)="activity(p)">
+    <app-icon name="clock" [size]="16" />
+  </button>
   <button type="button" class="ui-icon-btn" title="تعديل" [attr.aria-label]="'تعديل ' + p.name" (click)="edit(p)">
     <app-icon name="edit" [size]="16" />
   </button>
@@ -56,6 +60,12 @@
     title="تحديث" aria-label="تحديث القائمة" (click)="refresh()">
     <app-icon name="refresh" [size]="16" />
   </button>
+  @if (isAdmin()) {
+  <a class="ui-btn ui-btn--ghost" routerLink="/audit-logs" [queryParams]="deletedPartiesQuery"
+    title="الحسابات المحذوفة في سجل النشاط — بكودها واسمها ومن حذفها ومتى">
+    <app-icon name="trash" [size]="16" /> المحذوفون
+  </a>
+  }
   <button type="button" class="ui-btn ui-btn--ghost" [class.is-loading]="exporting()"
     [disabled]="exporting() || !list.count()" (click)="export()">
     <app-icon name="file-lines" [size]="16" /> تصدير CSV
@@ -98,8 +108,14 @@
 <app-details-drawer [open]="!!viewId()" label="تفاصيل الحساب" [details]="details()" [loading]="viewed.loading()"
   [error]="viewed.error()" (retry)="viewed.reload()" (closed)="viewId.set(null)">
   @if (viewed.value(); as x) {
-  <button drawer-actions type="button" class="ui-btn ui-btn--primary" (click)="viewId.set(null); edit(x)">
-    <app-icon name="edit" [size]="15" /> تعديل
-  </button>
+  <!-- One root node per @if so both buttons reach the actions slot. -->
+  <ng-container ngProjectAs="[drawer-actions]">
+    <button type="button" class="ui-btn ui-btn--ghost" (click)="viewId.set(null); activity(x)">
+      <app-icon name="clock" [size]="15" /> سجل الحركات
+    </button>
+    <button type="button" class="ui-btn ui-btn--primary" (click)="viewId.set(null); edit(x)">
+      <app-icon name="edit" [size]="15" /> تعديل
+    </button>
+  </ng-container>
   }
 </app-details-drawer>

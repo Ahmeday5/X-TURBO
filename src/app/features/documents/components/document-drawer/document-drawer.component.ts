@@ -8,7 +8,6 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
 import { ModalComponent } from '../../../../shared/components/modal/modal.component';
 import { StatusPillComponent } from '../../../../shared/components/status-pill/status-pill.component';
 import { ProductThumbComponent } from '../../../../shared/components/product-thumb/product-thumb.component';
-import { POPUP_BLOCKED_MESSAGE } from '../../../../shared/utils/print-window.util';
 import { DocumentPrintSettingsService } from '../../services/document-print-settings.service';
 import { createQueryResource } from '../../../../shared/list/query-resource';
 import { formatDateTime, formatDayMonth, formatInteger, formatMoney } from '../../../../shared/utils/format.util';
@@ -150,7 +149,7 @@ export class DocumentDrawerComponent {
   }
 
   protected print(d: Document): void {
-    if (!printDocument(d, { showImages: this.printSettings.showImages() })) this.toast.error(POPUP_BLOCKED_MESSAGE);
+    void printDocument(d, { showImages: this.printSettings.showImages() });
   }
 
   protected readonly hasLinePhotos = (d: Document) => d.lines.some((l) => !!l.imageUrl);

@@ -33,6 +33,12 @@ export class HeldCartsService {
     this.write();
   }
 
+  /** Drops every parked cart (e.g. after a database wipe — their items no longer exist). */
+  clear(): void {
+    this.carts.set([]);
+    this.write();
+  }
+
   private read(): HeldCart[] {
     try {
       const raw = localStorage.getItem(KEY);

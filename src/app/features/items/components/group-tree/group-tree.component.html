@@ -60,8 +60,12 @@
       @if (isOpen(n)) {
       @if (n.children.length) {
       <ng-container *ngTemplateOutlet="branch; context: { $implicit: n.children, depth: depth + 1 }" />
-      } @else {
+      } @else if (isAdmin()) {
       <app-group-items [groupId]="n.id" [groupName]="n.name" />
+      } @else {
+      <p class="gt-items-locked">
+        <app-icon name="lock" [size]="13" /> قائمة الأصناف متاحة لمدير النظام فقط — استخدم «بحث عن صنف» للوصول لأي صنف.
+      </p>
       }
       }
     </li>

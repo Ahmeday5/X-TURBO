@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
-import { PASSWORD_RULES } from '../../models/user.model';
+import { PASSWORD_RULES, passwordStrength } from '../../models/user.model';
 
 const LEVELS = [
   { label: 'ضعيفة جدًا', color: 'var(--re)' },
@@ -11,7 +11,10 @@ const LEVELS = [
   { label: 'قوية جدًا', color: 'var(--gr)' },
 ];
 
-/** Live strength meter + rule checklist for a password value. */
+/**
+ * Live password feedback: the one hard rule (minimum length) as a checklist,
+ * plus an advisory strength meter that never blocks saving.
+ */
 @Component({
   selector: 'app-password-strength',
   standalone: true,
@@ -57,13 +60,6 @@ export class PasswordStrengthComponent {
   protected readonly checks = computed(() =>
     PASSWORD_RULES.map((r) => ({ id: r.id, label: r.label, ok: r.test(this.value() ?? '') })),
   );
-  protected readonly score = computed(() => {
-    if (!this.value()) return 0;
-    return this.checks().filter((c) => c.ok).length;
-  });
-  protected readonly level = computed(() => {
-    const v = this.value() ?? '';
-    const s = this.score();
-    return LEVELS[s === 5 && v.length >= 12 ? 5 : s];
-  });
+  protected readonly score = computed(() => passwordStrength(this.value() ?? ''));
+  protected readonly level = computed(() => LEVELS[this.score()]);
 }

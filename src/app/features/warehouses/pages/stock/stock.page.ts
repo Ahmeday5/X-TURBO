@@ -2,7 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal, Te
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { RowMenuComponent } from '../../../../shared/components/row-menu/row-menu.component';
-import { STOCK_ACTIONS, StockAction, stockActionTarget } from '../../utils/stock-actions';
+import { StockAction, stockActionsFor, stockActionTarget } from '../../utils/stock-actions';
+import { AuthService } from '../../../../core/auth/services/auth.service';
 import { finalize } from 'rxjs';
 import { fetchAllPages } from '../../../../core/utils/api-list.util';
 import { DataTableComponent, TableColumn } from '../../../../shared/components/data-table/data-table.component';
@@ -133,7 +134,7 @@ export class StockPage {
   protected readonly qty = formatInteger;
   protected readonly relative = formatRelative;
 
-  protected readonly rowActions = STOCK_ACTIONS;
+  protected readonly rowActions = stockActionsFor(inject(AuthService).isAdmin());
 
   protected act(row: StockRow, action: StockAction): void {
     const { route, params } = stockActionTarget(action, row.itemId);

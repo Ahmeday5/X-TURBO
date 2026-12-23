@@ -4,8 +4,8 @@ import { formatLongDate, formatMoney } from '../../../../shared/utils/format.uti
 import { Voucher, VOUCHER_KIND_CONFIG, VOUCHER_METHOD_LABEL, VOUCHER_STATUS_VIEW } from '../../models/voucher.model';
 
 /**
- * Paper version of a voucher. Hidden on screen (`.print-only`, styles from
- * `<app-print-styles>`); the page sets it and calls `window.print()`.
+ * Paper version of a voucher. Hidden on screen (`.print-only`, global
+ * `styles/_print.scss`); the page sets it and calls `printCurrentPage()`.
  */
 @Component({
   selector: 'app-voucher-print',

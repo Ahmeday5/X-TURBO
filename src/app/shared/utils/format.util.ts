@@ -61,6 +61,7 @@ const month = zonedFormat({ month: 'short', year: '2-digit' });
 const shortDate = zonedFormat({ day: 'numeric', month: 'short', year: 'numeric' });
 const dateTime = zonedFormat({ day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 const fullDate = zonedFormat({ day: 'numeric', month: 'long', year: 'numeric' });
+const timeOnly = zonedFormat({ hour: 'numeric', minute: '2-digit' });
 const longDate = zonedFormat({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
 /** 1,284 */
@@ -89,6 +90,9 @@ export const formatMonth = (iso: string): string => formatIso(month, iso);
 
 /** 4 نوفمبر 2026 */
 export const formatShortDate = (iso: string): string => formatIso(shortDate, iso);
+
+/** 3:15 م — Cairo time. */
+export const formatTime = (iso: string): string => formatIso(timeOnly, iso);
 
 /** 4 نوفمبر 2026، 3:15 م — Cairo time. */
 export const formatDateTime = (iso: string): string => formatIso(dateTime, iso);

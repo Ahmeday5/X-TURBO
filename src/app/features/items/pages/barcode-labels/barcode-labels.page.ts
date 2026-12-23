@@ -1,3 +1,4 @@
+import { AuthService } from '../../../../core/auth/services/auth.service';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -75,6 +76,8 @@ export class BarcodeLabelsPage {
   private readonly stock = inject(StockService);
   private readonly documents = inject(DocumentsService);
   private readonly toast = inject(ToastService);
+  /** «توليد باركود» opens the item card, which is Admin only. */
+  protected readonly isAdmin = inject(AuthService).isAdmin;
   private readonly route = inject(ActivatedRoute);
 
   /** Bound from route data. */
@@ -217,9 +220,7 @@ export class BarcodeLabelsPage {
       this.toast.error(`عدد الملصقات ${formatInteger(total)} أكبر من الحد (${formatInteger(MAX_LABELS_PER_JOB)}) في المرة الواحدة — قسّمها على أكثر من طباعة`);
       return;
     }
-    if (!printLabels(this.rows(), this.template(), this.fields())) {
-      this.toast.error('المتصفح منع نافذة الطباعة — اسمح بالنوافذ المنبثقة لهذا الموقع ثم أعد المحاولة');
-    }
+    printLabels(this.rows(), this.template(), this.fields());
   }
 
   private applyDeepLinks(catalogue: readonly ItemLookup[]): void {

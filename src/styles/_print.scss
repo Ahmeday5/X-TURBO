@@ -1,0 +1,89 @@
+/* ── PRINT — the page on screen sent to paper (statements, vouchers…) ──
+   Standalone documents (invoices, orders, receipts, labels) print through
+   `printHtml()` in their own iframe and are not affected by these rules.
+
+   Usage on a page: mark screen-only parts `.no-print`, paper-only parts
+   `.print-only`, then call `printCurrentPage()`. While printing, ThemeService
+   switches to the light theme so dark-mode text never prints invisible. */
+
+.print-only {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  /* The app shell is a fixed-height, scroll-inside layout (body: 100dvh +
+     overflow hidden). Left as is, only the first sheet prints and the rest
+     is clipped — release every level so the content flows across pages. */
+  html,
+  body,
+  .app-layout,
+  .app-body,
+  .content-body {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    position: static !important;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+    color: #111 !important;
+  }
+
+  body {
+    direction: rtl;
+    font-family: var(--font-base);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .content-body {
+    padding: 0 !important;
+    background: none !important;
+  }
+
+  /* App chrome and floating layers never belong on paper. */
+  app-topbar,
+  .sidebar-wrapper,
+  .sidebar-overlay,
+  app-toast,
+  app-loader,
+  app-confirm-dialog,
+  app-image-lightbox,
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .panel,
+  .tw {
+    box-shadow: none !important;
+    break-inside: auto;
+  }
+
+  tr {
+    break-inside: avoid;
+  }
+
+  thead {
+    display: table-header-group; /* repeat table headers on every sheet */
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

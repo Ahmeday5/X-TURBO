@@ -1,0 +1,39 @@
+<app-page-header [navId]="navId()">
+  <button type="button" class="refresh-btn" [class.is-spinning]="list.loading()" [disabled]="list.loading()" title="تحديث"
+    aria-label="تحديث سجل النشاط" (click)="list.reload()">
+    <app-icon name="refresh" [size]="16" />
+  </button>
+</app-page-header>
+
+<div class="al-presets" role="group" aria-label="عروض سريعة">
+  @for (p of presets; track p.key) {
+  <button type="button" class="al-chip" [class.is-active]="activePreset() === p.key" [attr.aria-pressed]="activePreset() === p.key"
+    (click)="applyPreset(p)">
+    <app-icon [name]="p.icon" [size]="13" /> {{ p.label }}
+  </button>
+  }
+</div>
+
+<app-list-toolbar placeholder="ابحث في وصف العملية أو اسم المستخدم…" [search]="state.query().search" [count]="list.count()"
+  [activeFilters]="state.activeFilters()" (searchChange)="state.setSearch($event)" (clearFilters)="state.clearFilters()">
+  <app-filter-select filters label="القسم" allLabel="كل الأقسام" [options]="entityOptions" [value]="filters()['entity']"
+    (valueChange)="state.setFilter('entity', $event)" />
+  <app-filter-select filters label="العملية" allLabel="كل العمليات" [options]="operationOptions"
+    [value]="filters()['operation']" (valueChange)="state.setFilter('operation', $event)" />
+  <app-filter-select filters label="المستخدم" allLabel="كل المستخدمين" [options]="userOptions()" [value]="filters()['userId']"
+    (valueChange)="state.setFilter('userId', $event)" />
+</app-list-toolbar>
+
+<div class="al-range">
+  <app-date-range [from]="filters()['from'] || null" [to]="filters()['to'] || null" (rangeChange)="setRange($event)" />
+</div>
+
+<app-activity-timeline [entries]="list.items()" [initialLoading]="list.initialLoading()" [loading]="list.loading()"
+  [error]="list.error()" [showEntity]="true"
+  [emptyTitle]="state.activeFilters() || state.query().search ? 'لا توجد عمليات مطابقة' : 'السجل فارغ'"
+  [emptyText]="state.activeFilters() || state.query().search ? 'جرّب تعديل البحث أو الفلاتر أو الفترة.' : 'أي إضافة أو تعديل أو حذف في النظام سيظهر هنا.'"
+  (retry)="list.reload()" />
+
+<app-pagination class="al-pager" [pageIndex]="state.query().pageIndex" [pageSize]="state.query().pageSize"
+  [count]="list.count()" [totalPages]="list.totalPages()" [pageSizeOptions]="[25, 50, 100]" [disabled]="list.loading()"
+  (pageChange)="state.setPage($event)" (pageSizeChange)="state.setPageSize($event)" />

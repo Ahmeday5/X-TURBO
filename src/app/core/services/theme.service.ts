@@ -49,6 +49,7 @@ export class ThemeService {
   constructor() {
     this.darkQuery?.addEventListener('change', (e) => this.systemPrefersDark.set(e.matches));
     effect(() => this.applyToDocument(this.theme()));
+    this.printInLightTheme();
   }
 
   setPreference(preference: ThemePreference, origin?: ThemeTransitionOrigin): void {
@@ -101,6 +102,18 @@ export class ThemeService {
         root.style.removeProperty('--vt-y');
         root.style.removeProperty('--vt-r');
       });
+  }
+
+  /**
+   * Paper is white: while the page is printed (button or Ctrl+P) render the
+   * light theme, so dark-mode text and surfaces never print light-on-white.
+   * `beforeprint` runs before the print layout; the theme is restored after.
+   */
+  private printInLightTheme(): void {
+    const win = this.document.defaultView;
+    if (!win) return;
+    win.addEventListener('beforeprint', () => this.applyToDocument('light'));
+    win.addEventListener('afterprint', () => this.applyToDocument(this.theme()));
   }
 
   private applyToDocument(theme: Theme): void {

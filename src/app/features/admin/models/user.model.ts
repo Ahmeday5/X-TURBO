@@ -162,7 +162,13 @@ export function normalizePermissions(keys: readonly string[]): Permission[] {
   return ALL_PERMISSIONS.filter((p) => set.has(p));
 }
 
-// ── Password policy (shared by the form and the reset dialog) ──
+// ── Password policy (users, reset password, drivers) ──
+
+/**
+ * Server rule: at least 6 characters of any kind — no case / digit / symbol
+ * requirements. Keep in sync with the API (`كلمة المرور ضعيفة: 6 أحرف على الأقل`).
+ */
+export const PASSWORD_MIN_LENGTH = 6;
 
 export interface PasswordRule {
   id: string;
@@ -170,19 +176,28 @@ export interface PasswordRule {
   test: (value: string) => boolean;
 }
 
+/** The only hard requirement. Anything else (see `passwordStrength`) is advice. */
 export const PASSWORD_RULES: readonly PasswordRule[] = [
-  { id: 'length', label: '8 أحرف على الأقل', test: (v) => v.length >= 8 },
-  { id: 'upper', label: 'حرف إنجليزي كبير (A-Z)', test: (v) => /[A-Z]/.test(v) },
-  { id: 'lower', label: 'حرف إنجليزي صغير (a-z)', test: (v) => /[a-z]/.test(v) },
-  { id: 'digit', label: 'رقم واحد على الأقل', test: (v) => /\d/.test(v) },
-  { id: 'symbol', label: 'رمز خاص مثل @ # !', test: (v) => /[^A-Za-z0-9\s]/.test(v) },
+  {
+    id: 'length',
+    label: `${PASSWORD_MIN_LENGTH} أحرف أو أرقام على الأقل`,
+    test: (v) => v.length >= PASSWORD_MIN_LENGTH,
+  },
 ];
 
-export function passwordIssues(value: string): string[] {
-  return PASSWORD_RULES.filter((r) => !r.test(value)).map((r) => r.label);
+/**
+ * Advisory strength score 0–5 (never blocks saving): length, then variety of
+ * character kinds. Drives the meter only.
+ */
+export function passwordStrength(value: string): number {
+  if (!value) return 0;
+  if (value.length < PASSWORD_MIN_LENGTH) return 1;
+  const kinds = [/[a-z\u0600-\u06FF]/, /[A-Z]/, /\d/, /[^A-Za-z0-9\s\u0600-\u06FF]/].filter((re) => re.test(value)).length;
+  const lengthBonus = value.length >= 12 ? 2 : value.length >= 8 ? 1 : 0;
+  return Math.min(5, 1 + Math.max(0, kinds - 1) + lengthBonus);
 }
 
-/** Random password that satisfies every rule. */
+/** Random strong password (well past the minimum, mixed character kinds). */
 export function generatePassword(length = 12): string {
   const sets = ['ABCDEFGHJKLMNPQRSTUVWXYZ', 'abcdefghijkmnpqrstuvwxyz', '23456789', '@#$%&!?'];
   const all = sets.join('');

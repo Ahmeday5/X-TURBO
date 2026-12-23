@@ -1,16 +1,18 @@
 import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
-import { passwordIssues } from '../models/user.model';
+import { PASSWORD_MIN_LENGTH } from '../models/user.model';
 
 /**
- * Enforces PASSWORD_RULES. The error payload is a ready Arabic message, so
- * `<app-form-error>` shows it as-is.
+ * Enforces the password policy: at least `PASSWORD_MIN_LENGTH` characters of
+ * any kind. The error payload is a ready Arabic message (what is wrong, the
+ * rule, an example), so `<app-form-error>` shows it as-is.
  */
 export function passwordPolicyValidator(): ValidatorFn {
   return (control: AbstractControl): ValidationErrors | null => {
     const value = (control.value as string | null) ?? '';
-    if (!value) return null;
-    const issues = passwordIssues(value);
-    return issues.length ? { passwordPolicy: `كلمة المرور تحتاج: ${issues.join('، ')}` } : null;
+    if (!value || value.length >= PASSWORD_MIN_LENGTH) return null;
+    return {
+      passwordPolicy: `كلمة المرور قصيرة (${value.length} من ${PASSWORD_MIN_LENGTH}) — اكتب ${PASSWORD_MIN_LENGTH} أحرف أو أرقام على الأقل، مثال: abc123`,
+    };
   };
 }
 

@@ -123,9 +123,11 @@ export const SETTINGS_ERROR_CODES = {
   numberCollision: 'NUMBER_COLLISION',
 } as const;
 
-/** `SI-000124`. */
+/** `SI-000124`, or just `000124` for a numbers-only rule (no prefix). */
 export function previewNumber(prefix: string, next: number, digits: number): string {
   const n = Math.max(1, Math.floor(Number(next) || 1));
   const width = Math.min(Math.max(Math.floor(Number(digits) || 0), 1), 10);
-  return `${(prefix || '—').toUpperCase()}-${String(n).padStart(width, '0')}`;
+  const number = String(n).padStart(width, '0');
+  const p = (prefix ?? '').trim().toUpperCase();
+  return p ? `${p}-${number}` : number;
 }

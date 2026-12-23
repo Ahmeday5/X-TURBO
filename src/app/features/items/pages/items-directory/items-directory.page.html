@@ -103,6 +103,10 @@
     title="فتح صفحة الملصقات بأصناف هذه الصفحة لتحديد عدد النسخ قبل الطباعة">
     <app-icon name="barcode" [size]="16" /> باركود الصفحة
   </button>
+  <button type="button" class="ui-btn ui-btn--ghost" [disabled]="!list.count()" (click)="exportOpen.set(true)"
+    title="تصدير الأصناف بكل بياناتها إلى Excel — الصفحة الحالية أو كل الصفحات أو صفحات محددة — وشيت تغيير الأكواد">
+    <app-icon name="file-lines" [size]="16" /> تصدير Excel
+  </button>
   <button type="button" class="ui-btn ui-btn--ghost" (click)="importOpen.set(true)"
     title="استيراد أصناف من ملف Excel">
     <app-icon name="upload" [size]="16" /> استيراد أصناف
@@ -176,3 +180,7 @@
   (applied)="onItemsChanged()" />
 
 <app-item-import-dialog [open]="importOpen()" (closed)="importOpen.set(false)" (imported)="onItemsChanged()" />
+
+<app-item-export-dialog [open]="exportOpen()" [query]="state.query()" [count]="list.count()" [totalPages]="list.totalPages()"
+  [pageItems]="list.items().length" [filtered]="state.activeFilters() > 0 || !!state.query().search"
+  (closed)="exportOpen.set(false)" />

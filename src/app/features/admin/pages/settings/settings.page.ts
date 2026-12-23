@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormArray, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
+import { AuthService } from '../../../../core/auth/services/auth.service';
 import { hasErrorCode } from '../../../../core/http/api-error-codes';
 import { ApiError } from '../../../../core/models/api-response.model';
 import { ToastService } from '../../../../core/services/toast.service';
@@ -25,12 +26,19 @@ import {
   SystemSettingsPayload,
 } from '../../models/settings.model';
 import { SettingsService } from '../../services/settings.service';
+import { DatabaseWipeDialogComponent } from '../../components/database-wipe-dialog/database-wipe-dialog.component';
 
-/** One numbering row in the form (`kind` is fixed; the rest is editable). */
+/**
+ * One numbering row in the form (`kind` is fixed; the rest is editable).
+ * A rule the server sends without a prefix is a numbers-only code (e.g. item
+ * codes `00012` since the `IT-` prefix was dropped): its prefix stays optional,
+ * otherwise the whole settings form could never be saved.
+ */
 function numberingRow(fb: NonNullableFormBuilder, r: NumberingRule) {
+  const prefixRequired = !!r.prefix?.trim();
   return fb.group({
     kind: fb.control<NumberingKind>(r.kind),
-    prefix: fb.control(r.prefix, [Validators.required, AppValidators.docPrefix()]),
+    prefix: fb.control(r.prefix ?? '', prefixRequired ? [Validators.required, AppValidators.docPrefix()] : [AppValidators.docPrefix()]),
     nextNumber: fb.control(r.nextNumber, [Validators.required, Validators.min(1)]),
     digits: fb.control(r.digits, [Validators.required, Validators.min(1), Validators.max(10)]),
   });
@@ -41,13 +49,14 @@ type NumberingGroup = ReturnType<typeof numberingRow>;
 /**
  * System settings: company profile (printed on every document), financial
  * defaults, document numbering and inventory rules. One record, saved as a
- * whole (`PUT /settings`). Gated by `Settings.Manage`.
+ * whole (`PUT /settings`). Gated by `Settings.Manage`. Admins also get the
+ * danger zone (full database wipe).
  */
 @Component({
   selector: 'app-settings-page',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, PageHeaderComponent, IconComponent, FormErrorComponent],
+  imports: [ReactiveFormsModule, PageHeaderComponent, IconComponent, FormErrorComponent, DatabaseWipeDialogComponent],
   templateUrl: './settings.page.html',
   styleUrl: './settings.page.scss',
 })
@@ -57,6 +66,9 @@ export class SettingsPage {
   private readonly toast = inject(ToastService);
 
   readonly navId = input.required<string>();
+
+  protected readonly isAdmin = inject(AuthService).isAdmin;
+  protected readonly wipeOpen = signal(false);
 
   protected readonly warehouses = toSignal(inject(WarehousesService).lookup(), { initialValue: [] });
   protected readonly months = MONTHS_AR;

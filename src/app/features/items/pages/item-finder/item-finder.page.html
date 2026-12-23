@@ -1,0 +1,146 @@
+<app-page-header [navId]="navId()" />
+
+<form class="panel ifd-search" role="search" (submit)="$event.preventDefault(); search(searchBox.value)">
+  <label class="ifd-search__label" for="item-finder-box">الكود أو الباركود أو الـ SKU أو اسم الصنف</label>
+  <div class="ifd-search__row">
+    <div class="ifd-search__field">
+      <app-icon name="search" [size]="18" />
+      <input #searchBox id="item-finder-box" class="ui-input ifd-search__input" type="search" autocomplete="off"
+        spellcheck="false" enterkeyhint="search" [value]="q() ?? ''" (input)="onType(searchBox.value)" placeholder="مثال: 00012 أو 6221234567890 أو طنبورة فرامل"
+        aria-describedby="item-finder-hint" />
+      @if (term()) {
+      <button type="button" class="ifd-search__clear" title="مسح البحث" aria-label="مسح البحث" (click)="clear()">
+        <app-icon name="x" [size]="14" />
+      </button>
+      }
+    </div>
+    <button type="submit" class="ui-btn ui-btn--primary" [class.is-loading]="view() === 'loading'">
+      <app-icon name="search" [size]="16" /> بحث
+    </button>
+  </div>
+  <p id="item-finder-hint" class="ifd-search__hint">
+    <app-icon name="barcode" [size]="13" /> يبحث تلقائيًا بعد التوقف عن الكتابة، أو فورًا بالضغط على Enter أو مسح الباركود بالقارئ. الكود القديم مثل IT-00012 مقبول أيضًا.
+  </p>
+</form>
+
+<div class="ifd-result" aria-live="polite">
+  @switch (view()) {
+  @case ('idle') {
+  <div class="panel-empty">
+    <span class="panel-empty__icon"><app-icon name="search" [size]="20" /></span>
+    <strong>ابحث عن صنف واحد</strong>
+    <p>اكتب الكود أو الباركود أو الـ SKU لنتيجة فورية، أو اسم الصنف كاملًا (حرفان على الأقل).</p>
+  </div>
+  }
+  @case ('loading') {
+  <div class="panel ifd-skeleton" aria-busy="true" aria-label="جارٍ البحث">
+    <span class="skeleton ifd-skeleton__img"></span>
+    <div class="ifd-skeleton__lines">
+      <span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span>
+    </div>
+  </div>
+  }
+  @case ('error') {
+  <div class="panel-empty" style="--tone: var(--re)" role="alert">
+    <span class="panel-empty__icon"><app-icon name="alert" [size]="20" /></span>
+    <strong>تعذّر البحث</strong>
+    <p>{{ result.error() }}</p>
+    <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" (click)="result.reload()">
+      <app-icon name="refresh" [size]="14" /> إعادة المحاولة
+    </button>
+  </div>
+  }
+  @case ('none') {
+  <div class="panel-empty" style="--tone: var(--am)">
+    <span class="panel-empty__icon"><app-icon name="box" [size]="20" /></span>
+    <strong>لا يوجد صنف مطابق لـ «{{ term() }}»</strong>
+    <p>تأكد من الكود أو الباركود، أو اكتب اسم الصنف بطريقة أخرى.</p>
+  </div>
+  }
+  @case ('many') {
+  <div class="panel-empty" style="--tone: var(--bl)">
+    <span class="panel-empty__icon"><app-icon name="layers" [size]="20" /></span>
+    <strong>وجدنا {{ integer(result.value()!.matches) }} صنف بهذا الاسم</strong>
+    <p>اكتب الاسم بشكل أدق، أو استخدم الكود أو الباركود للوصول للصنف مباشرة.</p>
+  </div>
+  }
+  @case ('found') {
+  @if (item(); as i) {
+  <article class="panel ifd-card">
+    <div class="ifd-card__media">
+      <app-product-thumb [src]="i.imageUrl" [alt]="i.name" [size]="148" zoomable [caption]="i.code + ' · ' + i.name" />
+    </div>
+
+    <div class="ifd-card__main">
+      <header class="ifd-card__head">
+        <div>
+          <h2 class="ifd-card__name">{{ i.name }}</h2>
+          <div class="ifd-card__tags">
+            <span class="ui-code ltr" title="كود الصنف">{{ i.code }}</span>
+            @if (i.groupName) {<span><app-icon name="folder" [size]="12" /> {{ i.groupName }}</span>}
+            @if (i.brand) {<span><app-icon name="tag" [size]="12" /> {{ i.brand }}</span>}
+            <span><app-icon name="box" [size]="12" /> {{ i.unit }}</span>
+          </div>
+        </div>
+        @if (!i.isActive) {<app-status-pill [view]="inactiveView" />}
+      </header>
+
+      <div class="ifd-card__figures">
+        <div class="ifd-figure ifd-figure--price">
+          <small>سعر البيع</small>
+          <strong>{{ money(i.effectivePosPrice) }}</strong>
+          @if (hasDiscount()) {
+          <span class="ifd-figure__was">{{ money(i.salePrice) }}</span>
+          @if (i.discountPercent) {<span class="ifd-figure__off">خصم {{ i.discountPercent }}%</span>}
+          }
+        </div>
+        <div class="ifd-figure">
+          <small>المتاح للبيع</small>
+          <strong>{{ integer(i.available) }}</strong>
+          <app-status-pill [view]="levelView(i.level)" />
+        </div>
+        <div class="ifd-figure">
+          <small>الرصيد / المحجوز</small>
+          <strong>{{ integer(i.stock) }} <span class="ifd-figure__sub">/ {{ integer(i.reserved) }}</span></strong>
+        </div>
+      </div>
+
+      <dl class="ifd-card__codes">
+        <div><dt>الباركود</dt><dd class="ltr">{{ i.barcode || '—' }}</dd></div>
+        <div><dt>SKU</dt><dd class="ltr">{{ i.sku || '—' }}</dd></div>
+      </dl>
+
+      @if (i.compatibleWith) {
+      <p class="ifd-card__text"><strong>يناسب:</strong> {{ i.compatibleWith }}</p>
+      }
+      @if (i.description) {
+      <p class="ifd-card__text">{{ i.description }}</p>
+      }
+    </div>
+
+    @if (i.balances.length) {
+    <section class="ifd-card__stock">
+      <h3>الرصيد في المخازن</h3>
+      <div class="ifd-table-wrap">
+        <table class="ifd-table">
+          <thead><tr><th>المخزن</th><th>الرصيد</th><th>المحجوز</th><th>المتاح</th><th>الحالة</th></tr></thead>
+          <tbody>
+            @for (b of i.balances; track b.warehouseId) {
+            <tr>
+              <td>{{ b.warehouseName }}</td>
+              <td>{{ integer(b.qty) }}</td>
+              <td>{{ integer(b.reserved) }}</td>
+              <td><strong>{{ integer(b.available) }}</strong></td>
+              <td><app-status-pill [view]="levelView(b.level)" /></td>
+            </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+    }
+  </article>
+  }
+  }
+  }
+</div>

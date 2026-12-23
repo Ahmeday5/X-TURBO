@@ -56,6 +56,14 @@ export class ItemsService {
   }
 
   /**
+   * The SKU sheet (`.xlsx`): every item with a yellow «الكود الجديد» column to
+   * fill in; the «كود السيستم» column identifies each item and must not change.
+   */
+  skuSheet(): Observable<Blob> {
+    return this.api.getBlob(API_ENDPOINTS.items.skuSheet, { context: withSkipLoader() });
+  }
+
+  /**
    * Imports an Excel sheet (`dryRun` previews without saving). Reports upload
    * progress, then the server's `ImportReport`. Silent — a rejected file (422
    * `FILE_*`) and an in-report `success:false` are both shown by the caller.

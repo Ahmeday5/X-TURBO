@@ -11,10 +11,18 @@ import { AppValidators } from '../../../../shared/validators/app-validators';
 import { IconComponent, IconName } from '../../../../shared/components/icon/icon.component';
 import { PageHeaderComponent } from '../../../../shared/components/page-header/page-header.component';
 import { formatDateTime } from '../../../../shared/utils/format.util';
+import { PartyActivityComponent } from '../../components/party-activity/party-activity.component';
 import { PartyCardComponent, PartyCardData } from '../../components/party-card/party-card.component';
 import { Party, PartyKind, PartyPayload, PRICE_LIST_LABEL, PriceList } from '../../models/party.model';
 import { PartiesService } from '../../services/parties.service';
 
+
+type PartyTab = 'details' | 'activity';
+
+const PARTY_TABS: ReadonlyArray<{ key: PartyTab; label: string; icon: IconName }> = [
+  { key: 'details', label: 'البيانات', icon: 'id-card' },
+  { key: 'activity', label: 'سجل الحركات', icon: 'clock' },
+];
 
 const KIND_CARDS: ReadonlyArray<{ value: PartyKind; label: string; hint: string; icon: IconName }> = [
   { value: 'customer', label: 'عميل', hint: 'نبيع له ونحصّل منه', icon: 'user' },
@@ -25,12 +33,13 @@ const KIND_CARDS: ReadonlyArray<{ value: PartyKind; label: string; hint: string;
 /**
  * Customer / supplier card: create, or edit with `?id=` (bound from the URL so
  * a refresh keeps the same record). The aside previews the party card live.
+ * When editing, `?tab=activity` shows the account's activity log.
  */
 @Component({
   selector: 'app-party-form',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, PageHeaderComponent, IconComponent, FormErrorComponent, PartyCardComponent],
+  imports: [ReactiveFormsModule, RouterLink, PageHeaderComponent, IconComponent, FormErrorComponent, PartyCardComponent, PartyActivityComponent],
   templateUrl: './party-form.page.html',
   styleUrl: './party-form.page.scss',
 })
@@ -43,6 +52,8 @@ export class PartyFormPage {
   /** Bound from route data / query string. */
   readonly navId = input.required<string>();
   readonly id = input<string>();
+  /** `?tab=activity` — the activity log tab (editing only). */
+  readonly tab = input<string>();
 
   protected readonly kinds = KIND_CARDS;
   protected readonly priceLists = Object.entries(PRICE_LIST_LABEL) as Array<[PriceList, string]>;
@@ -71,6 +82,8 @@ export class PartyFormPage {
   protected readonly loadingParty = signal(false);
   protected readonly saving = signal<'save' | 'saveNew' | null>(null);
   protected readonly isEdit = computed(() => !!this.id());
+  protected readonly tabs = PARTY_TABS;
+  protected readonly activeTab = computed<PartyTab>(() => (this.isEdit() && this.tab() === 'activity' ? 'activity' : 'details'));
   /** Opening balance is locked once the party has movements (server rule). */
   protected readonly openingLocked = computed(() => !!this.current()?.lastMovementAt);
 
@@ -103,6 +116,15 @@ export class PartyFormPage {
     effect(() => {
       const id = this.id();
       untracked(() => (id ? this.load(id) : this.resetForCreate()));
+    });
+  }
+
+  /** Tab in the URL, so a refresh or a shared link opens the same tab. */
+  protected setTab(tab: PartyTab): void {
+    this.router.navigate([], {
+      queryParams: { tab: tab === 'details' ? null : tab },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
     });
   }
 

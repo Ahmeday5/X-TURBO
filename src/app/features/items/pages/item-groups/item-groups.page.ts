@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal, TemplateRef, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
+import { AuthService } from '../../../../core/auth/services/auth.service';
 import { DialogService } from '../../../../core/services/dialog.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { DataTableComponent, TableColumn } from '../../../../shared/components/data-table/data-table.component';
@@ -42,6 +43,8 @@ export class ItemGroupsPage {
   private readonly dialog = inject(DialogService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
+  /** Opening a group's items needs the catalogue (Admin only). */
+  protected readonly isAdmin = inject(AuthService).isAdmin;
 
   /** Bound from route data. */
   readonly navId = input.required<string>();
@@ -158,6 +161,7 @@ export class ItemGroupsPage {
   }
 
   protected openItems(group: Pick<ItemGroup, 'id'>): void {
+    if (!this.isAdmin()) return;
     this.router.navigate(['/items/directory'], { queryParams: { groupId: group.id } });
   }
 
@@ -184,6 +188,10 @@ export class ItemGroupsPage {
 
   /** A group that still has items can't be deleted — offer to open them so they can be moved. */
   private async offerShowItems(group: ItemGroup, serverMessage: string): Promise<void> {
+    if (!this.isAdmin()) {
+      this.toast.error(`${serverMessage || `مجموعة «${group.name}» تحتوي على أصناف.`} انقل الأصناف لمجموعة أخرى أو أوقف المجموعة بدلًا من حذفها.`);
+      return;
+    }
     const show = await this.dialog.confirm({
       title: 'لا يمكن حذف المجموعة',
       message: `${serverMessage || `مجموعة «${group.name}» تحتوي على أصناف.`}\nانقل الأصناف لمجموعة أخرى أو أوقف المجموعة بدلًا من حذفها.`,

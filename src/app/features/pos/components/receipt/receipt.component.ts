@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, ElementRef, inject, input } from '@angular/core';
 import { formatDateTime, formatMoney } from '../../../../shared/utils/format.util';
-import { ToastService } from '../../../../core/services/toast.service';
-import { escapeHtml, POPUP_BLOCKED_MESSAGE } from '../../../../shared/utils/print-window.util';
+import { escapeHtml, PRINT_FONT_STACK, printHtml } from '../../../../shared/utils/print.util';
 
 export interface ReceiptLine {
   name: string;
@@ -41,7 +40,7 @@ export interface ReceiptData {
  */
 export const RECEIPT_CSS = `
   .rc { width: var(--rc-w, 80mm); max-width: 100%; margin: 0 auto; padding: 14px 12px; background: #fff; color: #111;
-        font: 12px/1.5 "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif; direction: rtl; box-sizing: border-box; }
+        font: 12px/1.5 ${PRINT_FONT_STACK}; direction: rtl; box-sizing: border-box; }
   .rc--58 { --rc-w: 58mm; font-size: 11px; }
   .rc * { box-sizing: border-box; }
   .rc__head { text-align: center; white-space: pre-line; font-weight: 700; font-size: 1.1em; margin-bottom: 6px; }
@@ -103,46 +102,27 @@ export const RECEIPT_CSS = `
 })
 export class ReceiptComponent {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-  private readonly toast = inject(ToastService);
 
   readonly data = input.required<ReceiptData>();
 
   protected readonly money = formatMoney;
   protected readonly dateTime = formatDateTime;
-  protected readonly width = computed(() => (this.data().paperWidth === 58 ? '58mm' : '80mm'));
+  /** Paper width from the POS settings (`paperWidth`: 58 or 80 mm). */
+  private readonly widthMm = computed<58 | 80>(() => (this.data().paperWidth === 58 ? 58 : 80));
 
   /**
-   * Prints only the receipt, in its own window sized to the paper.
-   *
-   * Opens the window first and reports a blocked popup (the whole app's
-   * standard message) instead of failing silently — the old silent `return`
-   * was the main reason "الطابعة مش شغالة". Printing waits for the window's
-   * `load` (fonts + layout) via an injected script rather than a `setTimeout`
-   * guess, and the window closes itself after the print dialog (`afterprint`),
-   * not immediately after `print()` — closing too early aborted the job on
-   * some browsers.
-   *
-   * On auto-print after a sale this runs outside the click gesture, so the
-   * browser may still block the popup; the toast then tells the cashier to
-   * allow popups and press «طباعة» (that button is inside a gesture).
+   * Prints only the receipt on the roll: a page as wide as the paper
+   * (`paperWidth`) and as tall as the receipt. Goes through the shared print
+   * engine (hidden iframe), so it also works for auto-print right after a
+   * sale — outside a click, where a popup window used to be blocked.
    */
-  print(): void {
-    const win = window.open('', '_blank', 'width=420,height=640');
-    if (!win) {
-      this.toast.error(POPUP_BLOCKED_MESSAGE);
-      return;
-    }
-    const html = this.host.querySelector('.rc')?.outerHTML ?? '';
-    win.document.open();
-    win.document.write(
+  print(): Promise<void> {
+    const receipt = this.host.querySelector('.rc')?.outerHTML ?? '';
+    return printHtml(
       `<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>${escapeHtml(this.data().number)}</title>` +
-        `<style>@page { size: ${this.width()} auto; margin: 0; } body { margin: 0; background: #fff; } ${RECEIPT_CSS}</style>` +
-        `</head><body>${html}` +
-        `<script>window.addEventListener('load',function(){window.focus();` +
-        `window.addEventListener('afterprint',function(){window.close();});` +
-        `window.print();});</script>` +
-        `</body></html>`,
+        `<style>html, body { margin: 0; background: #fff; } ${RECEIPT_CSS} .rc { width: 100%; }</style>` +
+        `</head><body>${receipt}</body></html>`,
+      { rollWidthMm: this.widthMm() },
     );
-    win.document.close();
   }
 }
