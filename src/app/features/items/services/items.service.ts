@@ -1,5 +1,5 @@
 import { inject, Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { map, Observable } from 'rxjs';
 import { ApiService } from '../../../core/services/api.service';
 import { withSilentErrors, withSkipLoader } from '../../../core/http/http-context.tokens';
 import { PagedResponse } from '../../../core/models/api-response.model';
@@ -7,6 +7,7 @@ import { ListQuery, toListParams } from '../../../core/models/list-query.model';
 import { Item, ItemPayload } from '../models/item.model';
 import { BulkPricePayload, BulkPriceResult } from '../models/item-bulk-price.model';
 import { ImportReport } from '../models/item-import.model';
+import { SkuImportReport, toSkuImportReport } from '../models/sku-import.model';
 import { UploadEvent } from '../../../core/services/api.service';
 import { API_ENDPOINTS } from '../../../core/constants/api-endpoints.const';
 
@@ -75,5 +76,18 @@ export class ItemsService {
       params: { dryRun: dryRun ? true : null },
       context: withSilentErrors(),
     });
+  }
+
+  /**
+   * Uploads the filled SKU sheet. `dryRun` is always sent explicitly (true =
+   * preview, nothing saved). Silent — the dialog shows rejections itself.
+   * Read raw: the report has its own `success`, so it may arrive unwrapped.
+   */
+  skuImport(file: File, dryRun: boolean): Observable<UploadEvent<SkuImportReport>> {
+    const body = new FormData();
+    body.append('file', file);
+    return this.api
+      .uploadRaw(API_ENDPOINTS.items.skuImport, body, { params: { dryRun }, context: withSilentErrors() })
+      .pipe(map((e): UploadEvent<SkuImportReport> => (e.kind === 'done' ? { kind: 'done', value: toSkuImportReport(e.value) } : e)));
   }
 }

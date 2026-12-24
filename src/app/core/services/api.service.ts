@@ -117,6 +117,31 @@ export class ApiService {
       );
   }
 
+  /**
+   * Same as {@link upload} but hands back the response body untouched (no
+   * envelope unwrap) — for payloads that carry their own `success` flag and so
+   * cannot be told apart from an envelope by shape. The caller unwraps.
+   */
+  uploadRaw(endpoint: string, body: FormData, options: RequestOptions = {}): Observable<UploadEvent<unknown>> {
+    return this.http
+      .post<unknown>(this.url(endpoint), body, {
+        ...this.opts(options),
+        reportProgress: true,
+        observe: 'events',
+      })
+      .pipe(
+        map((event): UploadEvent<unknown> | null => {
+          if (event.type === HttpEventType.Sent) return { kind: 'progress', percent: null };
+          if (event.type === HttpEventType.UploadProgress) {
+            return { kind: 'progress', percent: event.total ? Math.round((100 * event.loaded) / event.total) : null };
+          }
+          if (event.type === HttpEventType.Response) return { kind: 'done', value: event.body };
+          return null;
+        }),
+        filter((event): event is UploadEvent<unknown> => event !== null),
+      );
+  }
+
   // ─────────── internals ───────────
 
   private url(endpoint: string): string {

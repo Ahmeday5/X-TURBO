@@ -1,0 +1,170 @@
+<app-modal [open]="open()" title="تغيير أكواد الأصناف (شيت الأكواد)" size="lg" [closeOnBackdrop]="!busy()" [closeOnEsc]="!busy()"
+  [showClose]="!busy()" (closed)="close()">
+  <div class="sid">
+    <!-- 1 · Download -->
+    <section class="sid-step">
+      <span class="sid-step__num">1</span>
+      <div class="sid-step__body">
+        <strong>نزّل الشيت</strong>
+        <small>فيه كل القطع، كل قطعة في صف. الأعمدة الرمادي للقراية بس.</small>
+      </div>
+      <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" [class.is-loading]="downloading()"
+        [disabled]="downloading() || busy()" (click)="downloadSheet()">
+        <app-icon name="file-lines" [size]="14" /> تنزيل الشيت
+      </button>
+    </section>
+
+    <!-- 2 · Fill -->
+    <section class="sid-step">
+      <span class="sid-step__num">2</span>
+      <div class="sid-step__body">
+        <strong>اكتب الأكواد في العمود الأصفر «الكود الجديد» بس</strong>
+        <ul class="sid-rules">
+          <li>ما تغيّرش عمود «كود السيستم»، السيستم بيعرف القطعة منه.</li>
+          <li>سيب الخانة فاضية لأي قطعة مش عايز تغيّر كودها.</li>
+          <li>الكود ما يتكررش على قطعتين، وأقصى طوله {{ maxLength }} حرف.</li>
+          <li>لو بتنسخ من شيت تاني الصق <strong>قيم بس</strong> (Paste Values) علشان الأصفار اللي على الشمال ما تضيعش.</li>
+          <li>ممكن تعمل ترتيب أو فلتر أو تمسح صفوف. ما تغيّرش أسماء الأعمدة، وما تنقلش البيانات لشيت جديد، واحفظ الملف بصيغة .xlsx.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 3 · Upload -->
+    <section class="sid-step">
+      <span class="sid-step__num">3</span>
+      <div class="sid-step__body">
+        <strong>ارفع الشيت للمعاينة</strong>
+        <small>المعاينة ما بتغيّرش أي حاجة. جرّب الأول على 5 أو 10 قطع.</small>
+
+        @if (!file()) {
+        <label class="sid-drop">
+          <input type="file" [accept]="accept" (change)="pick($event)" hidden />
+          <app-icon name="upload" [size]="24" />
+          <span>اختر الشيت بعد ما تملاه (.xlsx)</span>
+        </label>
+        } @else {
+        <div class="sid-file">
+          <app-icon name="file" [size]="18" />
+          <span class="sid-file__name">{{ file()!.name }}</span>
+          <label class="ui-btn ui-btn--ghost ui-btn--sm" [class.is-disabled]="busy()" title="اختيار ملف تاني">
+            <input type="file" [accept]="accept" [disabled]="busy()" (change)="pick($event)" hidden /> تغيير
+          </label>
+          <button type="button" class="ui-icon-btn" title="إزالة الملف" [disabled]="busy()" (click)="clearFile()">
+            <app-icon name="x" [size]="15" />
+          </button>
+        </div>
+        }
+      </div>
+    </section>
+
+    @if (uploadPercent() !== null && busy()) {
+    <div class="sid-progress" role="progressbar" [attr.aria-valuenow]="uploadPercent()">
+      <span [style.width.%]="uploadPercent()"></span>
+    </div>
+    }
+
+    @if (uploadError(); as msg) {
+    <p class="sid-reject" role="alert"><app-icon name="alert" [size]="15" /> {{ msg }}</p>
+    }
+
+    <!-- Report -->
+    @if (result(); as res) {
+    @let r = res.report;
+    <div class="sid-report" [class.is-bad]="!r.success" aria-live="polite">
+      <p class="sid-report__head">
+        @if (!r.success) {
+        <app-icon name="alert" [size]="16" /> الشيت فيه أخطاء ومفيش ولا كود اتغيّر. صلّح الصفوف دي وارفعه تاني للمعاينة.
+        } @else if (res.dryRun) {
+        <app-icon name="check" [size]="16" />
+        @if (r.updated > 0) { المعاينة سليمة ولسه ما اتحفظش حاجة. راجع الأكواد تحت وبعدين دوس «تنفيذ». }
+        @else { الشيت سليم بس مفيش ولا كود جديد يتغيّر. }
+        } @else {
+        <app-icon name="check" [size]="16" /> تم الحفظ. اتحدّث كود {{ integer(r.updated) }} صنف.
+        }
+      </p>
+
+      @if (r.success) {
+      <ul class="sid-counts">
+        @for (c of counts(); track c.label) {
+        <li [class.is-ok]="c.tone === 'ok'"><span>{{ c.label }}</span><strong>{{ integer(c.value) }}</strong></li>
+        }
+      </ul>
+      }
+
+      @if (r.errors.length) {
+      <div class="sid-msgs sid-msgs--err">
+        <h4><app-icon name="alert" [size]="14" /> أخطاء ({{ integer(r.errors.length) }})</h4>
+        <ul>@for (e of r.errors; track $index) {<li>{{ e }}</li>}</ul>
+        <details class="sid-help">
+          <summary>إزاي أصلّح؟</summary>
+          <dl>
+            <dt>مفيش صنف بكود السيستم …</dt><dd>«كود السيستم» اتغيّر أو اتكتب غلط. رجّعه زي ما كان في الشيت الأصلي.</dd>
+            <dt>الكود X متكرر</dt><dd>نفس الكود مكتوب على قطعتين، أو موجود على قطعة تانية في السيستم. صحّح واحد منهم.</dd>
+            <dt>الصنف … متكرر</dt><dd>نفس القطعة في صفين. امسح صف منهم.</dd>
+            <dt>الكود أطول من {{ maxLength }} حرف</dt><dd>قصّره.</dd>
+            <dt>الملف ليس شيت أكواد القطع</dt><dd>الملف مش الشيت اللي نزّلته، أو أسماء الأعمدة اتغيّرت. نزّل الشيت من الأول.</dd>
+          </dl>
+        </details>
+      </div>
+      }
+
+      @if (r.warnings.length) {
+      <div class="sid-msgs sid-msgs--warn">
+        <h4><app-icon name="alert" [size]="14" /> تنبيهات ({{ integer(r.warnings.length) }})</h4>
+        <ul>@for (w of r.warnings; track $index) {<li>{{ w }}</li>}</ul>
+      </div>
+      }
+
+      @if (r.changes.length) {
+      <div class="sid-changes">
+        <div class="sid-changes__bar">
+          <h4>{{ res.dryRun ? 'الأكواد اللي هتتغيّر' : 'الأكواد اللي اتغيّرت' }} ({{ integer(r.changes.length) }})</h4>
+          <input class="ui-input" type="search" placeholder="ابحث بالاسم أو الكود…" [value]="filter()"
+            aria-label="بحث في التغييرات" (input)="setFilter($any($event.target).value)" />
+        </div>
+        <div class="sid-table-wrap">
+          <table class="sid-table">
+            <thead>
+              <tr>
+                <th>كود السيستم</th>
+                <th>اسم الصنف</th>
+                <th>الكود الحالي</th>
+                <th>الكود الجديد</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (c of shownChanges(); track $index) {
+              <tr>
+                <td class="ltr">{{ c.systemCode }}</td>
+                <td>{{ c.name }}</td>
+                <td class="ltr sid-old">{{ c.oldSku ?? '—' }}</td>
+                <td class="ltr sid-new">{{ c.newSku }}</td>
+              </tr>
+              } @empty {
+              <tr><td colspan="4" class="sid-empty">مفيش نتايج للبحث ده.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (filteredChanges().length > shownLimit) {
+        <small class="sid-more">ظاهر أول {{ integer(shownLimit) }} من {{ integer(filteredChanges().length) }}. ابحث بالاسم أو الكود علشان توصل لقطعة معيّنة.</small>
+        }
+      </div>
+      }
+    </div>
+    }
+  </div>
+
+  <div modal-footer>
+    <button type="button" class="ui-btn ui-btn--ghost" [disabled]="busy()" (click)="close()">إغلاق</button>
+    <button type="button" class="ui-btn ui-btn--ghost" [disabled]="!file() || busy()" (click)="preview()">
+      @if (running() === 'preview') {<span class="sid-spinner" aria-hidden="true"></span>} @else {<app-icon name="eye" [size]="16" />}
+      معاينة
+    </button>
+    <button type="button" class="ui-btn ui-btn--primary" [disabled]="!canApply()" (click)="apply()"
+      title="متاح بعد معاينة سليمة لنفس الملف">
+      @if (running() === 'apply') {<span class="sid-spinner" aria-hidden="true"></span>} @else {<app-icon name="check" [size]="16" />}
+      تنفيذ وحفظ الأكواد
+    </button>
+  </div>
+</app-modal>

@@ -111,6 +111,10 @@
     title="استيراد أصناف من ملف Excel">
     <app-icon name="upload" [size]="16" /> استيراد أصناف
   </button>
+  <button type="button" class="ui-btn ui-btn--ghost" (click)="skuImportOpen.set(true)"
+    title="تنزيل شيت الأكواد، كتابة الكود الجديد لكل قطعة، ثم رفعه للمعاينة والتنفيذ">
+    <app-icon name="barcode" [size]="16" /> تغيير الأكواد
+  </button>
   <button type="button" class="ui-btn ui-btn--ghost" (click)="bulkPriceOpen.set(true)"
     title="رفع أو خفض الأسعار بنسبة مئوية دفعة واحدة">
     <app-icon name="coins" [size]="16" /> رفع/تعديل الأسعار %
@@ -180,6 +184,8 @@
   (applied)="onItemsChanged()" />
 
 <app-item-import-dialog [open]="importOpen()" (closed)="importOpen.set(false)" (imported)="onItemsChanged()" />
+
+<app-sku-import-dialog [open]="skuImportOpen()" (closed)="skuImportOpen.set(false)" (applied)="onItemsChanged()" />
 
 <app-item-export-dialog [open]="exportOpen()" [query]="state.query()" [count]="list.count()" [totalPages]="list.totalPages()"
   [pageItems]="list.items().length" [filtered]="state.activeFilters() > 0 || !!state.query().search"

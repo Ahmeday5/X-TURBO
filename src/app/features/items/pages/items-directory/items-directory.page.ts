@@ -24,6 +24,7 @@ import { CAR_FILTER_KEYS, CarFilter, carFilterFrom } from '../../../cars/models/
 import { PosPriceEditorComponent } from '../../components/pos-price-editor/pos-price-editor.component';
 import { BulkPriceDialogComponent } from '../../components/bulk-price-dialog/bulk-price-dialog.component';
 import { ItemImportDialogComponent } from '../../components/item-import-dialog/item-import-dialog.component';
+import { SkuImportDialogComponent } from '../../components/sku-import-dialog/sku-import-dialog.component';
 import { ItemExportDialogComponent } from '../../components/item-export-dialog/item-export-dialog.component';
 import { ApiError } from '../../../../core/models/api-response.model';
 import { hasErrorCode } from '../../../../core/http/api-error-codes';
@@ -53,6 +54,7 @@ import { LabelPrintService } from '../../services/label-print.service';
     BulkPriceDialogComponent,
     ItemImportDialogComponent,
     ItemExportDialogComponent,
+    SkuImportDialogComponent,
   ],
   templateUrl: './items-directory.page.html',
   styleUrl: './items-directory.page.scss',
@@ -82,6 +84,7 @@ export class ItemsDirectoryPage {
   /** Bulk price-change and Excel-import dialogs. */
   protected readonly bulkPriceOpen = signal(false);
   protected readonly importOpen = signal(false);
+  protected readonly skuImportOpen = signal(false);
   protected readonly exportOpen = signal(false);
 
   // ── Details drawer (👁) — always fetched by id for the server's current state ──

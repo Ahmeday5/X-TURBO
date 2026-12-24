@@ -116,6 +116,12 @@ export const API_ENDPOINTS = {
     /** Excel (`.xlsx`) of every item with a yellow «الكود الجديد» column to fill in — a file download. */
     skuSheet: 'items/sku-sheet',
     /**
+     * POST multipart (`file`: the filled SKU sheet), `?dryRun=true` to preview.
+     * Reads «كود السيستم» + «الكود الجديد» only; one bad row rejects the whole
+     * file. Returns `{ success, updated, unchanged, leftEmpty, changes, errors }`.
+     */
+    skuImport: 'items/sku-import',
+    /**
      * POST `{ percent, sale, purchase, pos, groupId?, activeOnly? }` — raises /
      * lowers prices in bulk. `percent` > 0 up, < 0 down. Returns `{ matched, updated }`.
      * 422 on an empty price selection, zero percent, or a drop past −100%.
